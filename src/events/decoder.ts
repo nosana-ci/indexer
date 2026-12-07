@@ -28,6 +28,11 @@ const ENTITY_MAP = {
   List: track(JobsClient.LIST_INSTRUCTION_ACCOUNTS, "job", "market", "run"),
   Delist: track(JobsClient.DELIST_INSTRUCTION_ACCOUNTS, "job", "market"),
   Extend: track(JobsClient.EXTEND_INSTRUCTION_ACCOUNTS, "job", "market"),
+  // The node running the job rejects further extensions, so `authority` is the node.
+  RejectExtension: {
+    ...track(JobsClient.REJECT_EXTENSION_INSTRUCTION_ACCOUNTS, "job", "run"),
+    node: JobsClient.REJECT_EXTENSION_INSTRUCTION_ACCOUNTS.authority,
+  },
   End: track(JobsClient.END_INSTRUCTION_ACCOUNTS, "job", "market", "run"),
   // The node submits its own result, so `authority` is the node. That matters
   // for jobs matched at list time (a market with a node queue): there is no
