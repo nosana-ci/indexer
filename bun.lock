@@ -8,7 +8,7 @@
         "@elysiajs/cors": "^1.4.1",
         "@elysiajs/cron": "^1.4.1",
         "@elysiajs/swagger": "1.3.1",
-        "@nosana/kit": "2.23.0",
+        "@nosana/kit": "^2.26.1",
         "@sinclair/typebox": "^0.34.48",
         "dotenv": "^17.2.3",
         "drizzle-orm": "^0.45.1",
@@ -21,7 +21,7 @@
       },
       "devDependencies": {
         "@eslint/js": "10.0.1",
-        "@nosana/scenario": "2.23.0",
+        "@nosana/scenario": "^2.26.1",
         "@types/bs58": "^4.0.4",
         "@types/pg": "^8.16.0",
         "@typescript-eslint/eslint-plugin": "8.57.0",
@@ -162,35 +162,35 @@
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@0.2.12", "", { "dependencies": { "@emnapi/core": "^1.4.3", "@emnapi/runtime": "^1.4.3", "@tybys/wasm-util": "^0.10.0" } }, "sha512-ZVWUcfwY4E/yPitQJl481FjFo3K22D6qF0DuFH6Y/nbnE11GY5uguDxZMGXPQ8WQ0128MXQD7TnfHyK4oWoIJQ=="],
 
-    "@nosana/api": ["@nosana/api@2.21.0", "", { "dependencies": { "@nosana/authorization": "2.14.2", "@nosana/ssh": "2.21.0", "@nosana/types": "2.21.0", "eventsource": "^4.1.0", "openapi-fetch": "^0.14.0" } }, "sha512-XVVPjQ4tx8T+8qbUZJssGXu0FJ9AAclegw/Dl7mnTKfHnwlioCTWXMS2z39iVEEjlL4nezgAkXTLHLKFS8DYpg=="],
+    "@nosana/api": ["@nosana/api@2.26.0", "", { "dependencies": { "@nosana/authorization": "2.24.3", "@nosana/ssh": "2.26.0", "@nosana/types": "2.26.0", "eventsource": "^4.1.0", "openapi-fetch": "^0.14.0" } }, "sha512-/VF+ehimfP7sMPz/rIdPQQ0s8E8uPw3a/6fDNVxW4EwtURmpasgZlwRK95np/R6UZ78Y0xCBapAArNs2tX+Aag=="],
 
-    "@nosana/authorization": ["@nosana/authorization@2.14.2", "", { "dependencies": { "bs58": "^6.0.0", "buffer": "^6.0.3", "tweetnacl": "^1.0.3", "tweetnacl-util": "^0.15.1" } }, "sha512-sZWHlaLrls9hv2G3ZQwGZn+RdY1gwULuTFTadNAiDYhizNiQTGX+K1+Tp5ZuB413cAQ28tmD/4zjWskfeo1IOw=="],
+    "@nosana/authorization": ["@nosana/authorization@2.24.3", "", { "dependencies": { "bs58": "^6.0.0", "buffer": "^6.0.3", "tweetnacl": "^1.0.3", "tweetnacl-util": "^0.15.1" } }, "sha512-SOReiktcyaa3QD83LXknecvcON3Evx6GbahqqA1yO22WP2C+0ei4q04u/ez2MsVFvV/6tcwNqjjhxdztmD29Ug=="],
 
-    "@nosana/connect": ["@nosana/connect@2.14.2", "", {}, "sha512-4i6/ouGRq+ucM9wkTLHFX0sFNEukmVfWBJdXogTqS6WbxLIYzzKUnUw5nH2bsDKth6Rf9vJWSltLW48cEubNhw=="],
+    "@nosana/connect": ["@nosana/connect@2.24.3", "", {}, "sha512-254RZf7vpFRKoU5Y5yG0nNfphXolMKFpk5Lzyv97h0i/yOq6HX6IXxOA5Cu4LQGdlImcpJHgmrUxtkh/tREluw=="],
 
-    "@nosana/endpoints": ["@nosana/endpoints@2.21.0", "", { "dependencies": { "@nosana/types": "2.21.0", "bs58": "^6.0.0", "tweetnacl": "^1.0.3" } }, "sha512-bNdMr6GwRlWhwZ4uRVUSI2Mw+n/UIc4y7snCj5uf4TSJSWh9PJ/tW8ZeVhpu6IovpMwOg/QAn5i6Z+pIqKpY4Q=="],
+    "@nosana/endpoints": ["@nosana/endpoints@2.26.0", "", { "dependencies": { "@nosana/types": "2.26.0", "bs58": "^6.0.0", "tweetnacl": "^1.0.3" } }, "sha512-2vfJC31cOMENm4AJioV+VxwZRCefniLgSEcrmctv+ueQN+j/FvUwU18nLkod3VGpwoU40I5Q6t3YAnLoGu4Q2w=="],
 
-    "@nosana/ipfs": ["@nosana/ipfs@2.14.2", "", { "dependencies": { "bs58": "^6.0.0" } }, "sha512-NIT68i/yF/OoZOE4X/yMj/0cRAdt8Nuxhse/TqAJQYEJpW8RdDBbM1+NfJ5YYolQZ8GtnH3OkGsHLrnsjidjXA=="],
+    "@nosana/ipfs": ["@nosana/ipfs@2.24.3", "", { "dependencies": { "bs58": "^6.0.0" } }, "sha512-WolCmwquyWw0/CYMOP/yzjCwyUPou1wG8T0nFWTyPnVw002uaQoOD6UgbhSDzeXcSuWrecEKMBuESkBULK7W9w=="],
 
-    "@nosana/jobs-program": ["@nosana/jobs-program@2.23.0", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-ZJ4LsKO1Imcpm0JG4G4wFZuzOCpabRoR2lBhlo4Xa4vAIeUYInuASdyldUGXTNsIsgiYKCKLhlBS87DUlGh5zg=="],
+    "@nosana/jobs-program": ["@nosana/jobs-program@2.26.1", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-iaejFYG2PsFXQiK6ZlWT60SgtlFSrpaFOjOzuVugqiC6H5jqhR53mu/sonxq2OAAEg02V4uWEzAHdKIbg9ZlPg=="],
 
-    "@nosana/kit": ["@nosana/kit@2.23.0", "", { "dependencies": { "@nosana/api": "2.21.0", "@nosana/authorization": "2.14.2", "@nosana/connect": "2.14.2", "@nosana/endpoints": "2.21.0", "@nosana/ipfs": "2.14.2", "@nosana/jobs-program": "2.23.0", "@nosana/merkle-distributor-program": "2.14.2", "@nosana/pools-program": "2.22.0", "@nosana/rewards-program": "2.22.0", "@nosana/ssh": "2.21.0", "@nosana/stake-program": "2.14.2", "@nosana/types": "2.21.0", "@solana-program/compute-budget": "0.18.1", "@solana-program/system": "0.14.1", "@solana-program/token": "0.16.1", "@solana/kit": "8.3.0", "bs58": "^6.0.0" } }, "sha512-erNnzOETwRgsve+icFtHWe4+XgVc2EzAnPVegnlRAzlKGXuZ0AKvyuYM6BmgQXsqUqJU2BsyKWrkvTT4uV/vCw=="],
+    "@nosana/kit": ["@nosana/kit@2.26.1", "", { "dependencies": { "@nosana/api": "2.26.0", "@nosana/authorization": "2.24.3", "@nosana/connect": "2.24.3", "@nosana/endpoints": "2.26.0", "@nosana/ipfs": "2.24.3", "@nosana/jobs-program": "2.26.1", "@nosana/merkle-distributor-program": "2.24.3", "@nosana/pools-program": "2.24.3", "@nosana/rewards-program": "2.24.3", "@nosana/ssh": "2.26.0", "@nosana/stake-program": "2.24.3", "@nosana/types": "2.26.0", "@solana-program/compute-budget": "0.18.1", "@solana-program/system": "0.14.1", "@solana-program/token": "0.16.1", "@solana/kit": "8.3.0", "@solana/rpc-subscriptions-channel-websocket": "8.3.0", "bs58": "^6.0.0" } }, "sha512-iGDewI5vgSykB2xMBVOXvOwYXBgbdhvmGj62I6m/Ejp+4DW75O7bbRQD1JXL0ERncQsBpMZb2t7cnMrEvASXSQ=="],
 
-    "@nosana/localnet": ["@nosana/localnet@2.23.0", "", { "peerDependencies": { "vitest": ">=2.0.0" }, "optionalPeers": ["vitest"] }, "sha512-2iJJgBv+SweL/l0vpF31QNwcW0X3yO/0oOzoCfLYD44wGHGSHfhjtH5FtLZl+z9DhwPh2pDQ4qJTyvaPA1Ts0w=="],
+    "@nosana/localnet": ["@nosana/localnet@2.24.3", "", { "peerDependencies": { "vitest": ">=2.0.0" }, "optionalPeers": ["vitest"] }, "sha512-SM0ZftowvX0or7iJarXjPOnBGJdmvujkvSzLLSD50n2xzOlLCdQkKdUh66n9+/SiZW90MvzNSF8W2k1oF6S7nw=="],
 
-    "@nosana/merkle-distributor-program": ["@nosana/merkle-distributor-program@2.14.2", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-bBOhfrO5+9EolPseuc1WwlzTNG53aE7GBJrU5lYJU5LWYYw583UnyqM9QJyQXVwe0vnB7ikOQdpvxrzfhuy42w=="],
+    "@nosana/merkle-distributor-program": ["@nosana/merkle-distributor-program@2.24.3", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-rF1MUIqmIwm0DowAP+WlrSFQojDRRNQydVmEajihaXNWSsVwH4wMhjdhvE2gCwP5dBraXgxiU6FzhEEvGOLY1Q=="],
 
-    "@nosana/pools-program": ["@nosana/pools-program@2.22.0", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-gx+MAQtQv056yAYDnet2cej2jENbabAPiFbzSmEgpx+ZpHcKGdlYscK0HFmp3X/7fAi76xHWCN0jcKElM+qfXQ=="],
+    "@nosana/pools-program": ["@nosana/pools-program@2.24.3", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-BCyIvFNukTxoZU28Wiq8UGKYspWy224rc5c3/KNVY94xq5rCZD5rEUZQh3oiGIncNeLnCHe17a2VdotE+MOPyg=="],
 
-    "@nosana/rewards-program": ["@nosana/rewards-program@2.22.0", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-y+vA72ehSaB9wa3DM96k/NZ6IHLAyQAlX3UMIQWDmyp4EhhobhgPZblqBqRyll5UPJoos09UUMnXmNjoWxIAqA=="],
+    "@nosana/rewards-program": ["@nosana/rewards-program@2.24.3", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-4WREdw4pQ1v0IfEqOnIfeYfIuldVfUobub+b7pM8zXMAeJsbfCyKrFo9EHY+FnojsyBk8c07iZLZiZuSGsYA1A=="],
 
-    "@nosana/scenario": ["@nosana/scenario@2.23.0", "", { "dependencies": { "@nosana/kit": "2.23.0", "@nosana/localnet": "2.23.0", "@solana-program/token": "0.16.1", "@solana/kit": "8.3.0" }, "peerDependencies": { "vitest": ">=2.0.0" }, "optionalPeers": ["vitest"] }, "sha512-r+fo0JP18HhWyyNlhVkKi6ZRLSsmXW7FXO96XUP7U8vsZXXNwvfn3FHPtnnfBYoM4NOP648EZyHdABlayPP54Q=="],
+    "@nosana/scenario": ["@nosana/scenario@2.26.1", "", { "dependencies": { "@nosana/kit": "2.26.1", "@nosana/localnet": "2.24.3", "@solana-program/token": "0.16.1", "@solana/kit": "8.3.0" }, "peerDependencies": { "vitest": ">=2.0.0" }, "optionalPeers": ["vitest"] }, "sha512-jxp7yN2sC6ATFNxq5a1aghyZxjVZueq2VtiScKRCvJ6rfDf+bx0uCeqnQqeFnsclBteHsOJmYK4QQ6GtxOb5ow=="],
 
-    "@nosana/ssh": ["@nosana/ssh@2.21.0", "", { "dependencies": { "@nosana/types": "2.21.0", "tweetnacl": "^1.0.3" } }, "sha512-6m0bNu6X2qnjZf9jB+L7ZHQoPlcl8LsKYWhBh0QqqSVGbexI82+Zwyoz04VhjwgVu1f4uUhPDNubLzLzBOvh3A=="],
+    "@nosana/ssh": ["@nosana/ssh@2.26.0", "", { "dependencies": { "@nosana/types": "2.26.0", "tweetnacl": "^1.0.3" } }, "sha512-GnBaBHVt7MovE6dFLtiU5bSrE7ImseuoZkHsGrSxxHPjKrPeK5qDfRcYOGRP3rfdaXchhVN4NZHNR2XBaXrbJQ=="],
 
-    "@nosana/stake-program": ["@nosana/stake-program@2.14.2", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-mH1q4BW5p5NsQsjQWaNdzhNczKtIajhmvAOT1x/zw1Rn73x/0YaOj3/AdtKUnm5Xa51ETRrpGtEptyMYEEYj6Q=="],
+    "@nosana/stake-program": ["@nosana/stake-program@2.24.3", "", { "dependencies": { "@solana/kit": "8.3.0" } }, "sha512-MyFzx9319RvLfJhTpJO8DK8OjR+szw/FFihVLme+DRDjFxnI717A8Y7X+I12t3EAPds0C3T1TxMG/jd6YPriIw=="],
 
-    "@nosana/types": ["@nosana/types@2.21.0", "", { "dependencies": { "typia": "^10.0.2" } }, "sha512-zZp40FsQ9WR2vpE6/HpNbhIApDT4CkYd1XTTyP5/KolfgtKXlO1q5SlneqeVhcFkDstAB+nAFj1J4CC0Z5lCkA=="],
+    "@nosana/types": ["@nosana/types@2.26.0", "", { "dependencies": { "typia": "^10.0.2" } }, "sha512-X40k/BvsPyy58e7pkFEUUEcqRc6ommBqDcODPquoTpIHvP/KoP2Hs2R7VvYhgk3RnDYd80DUCFd27kmEAlhvhg=="],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
