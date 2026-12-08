@@ -147,9 +147,18 @@ export type StatsTimeSeries = {
 
 export type StatsType = StatsTotals | StatsByProject | StatsByMarket | StatsTimeSeries;
 
+// Deep offsets cost O(offset) per request; past this, page with `cursor`.
+export const MAX_JOBS_OFFSET = 10_000;
+
 export const GetJobsQuery = t.Object({
   limit: t.Optional(t.Numeric({ minimum: 1, maximum: 50 })),
-  offset: t.Optional(t.Numeric({ minimum: 0 })),
+  offset: t.Optional(
+    t.Numeric({
+      minimum: 0,
+      maximum: MAX_JOBS_OFFSET,
+      error: `'offset' must be between 0 and ${MAX_JOBS_OFFSET}; use 'cursor' to page further`,
+    }),
+  ),
   cursor: t.Optional(t.String()),
   order: t.Optional(t.Union([t.Literal("desc"), t.Literal("asc")])),
   state: t.Optional(

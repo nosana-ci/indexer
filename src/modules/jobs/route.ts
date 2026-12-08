@@ -36,8 +36,8 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
             summary: "List jobs",
             description:
               "List jobs with optional filtering by state, market, node, poster, and payer. " +
-              "Pass `nextCursor` back as `cursor` to get the next page; prefer it over `offset`, " +
-              "which gets slower the deeper it goes.",
+              "Pass `nextCursor` back as `cursor` to get the next page. " +
+              "`offset` is limited to 10,000; use `cursor` to page further.",
             tags: ["Jobs"],
           },
         },
