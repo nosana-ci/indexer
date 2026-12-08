@@ -32,6 +32,11 @@ export const jobs = pgTable(
     timeStartIdx: index("idx_jobs_timestart").on(desc(table.timeStart)),
     nodeTimeStartIdx: index("idx_jobs_node_timestart").on(table.node, desc(table.timeStart)),
     marketTimeStartIdx: index("idx_jobs_market_timestart").on(table.market, desc(table.timeStart)),
+    payerTimeStartIdx: index("idx_jobs_payer_timestart").on(table.payer, desc(table.timeStart)),
+    projectTimeStartIdx: index("idx_jobs_project_timestart").on(
+      table.project,
+      desc(table.timeStart),
+    ),
     // Partial covering index for the compute-hours/duration aggregation
     // (GET /jobs/stats/timestamps-hours). Covers completed jobs with a real end
     // time as well as running jobs (which have time_end = 0 and are bounded by

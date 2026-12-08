@@ -18,8 +18,8 @@ const STATUS_MAP: Record<string, number> = {
   "Service Unavailable": 503,
 };
 
-function resolveStatusCode(set: { status?: number | string }, errorStatus?: number): number {
-  if (errorStatus !== undefined) return errorStatus;
+function resolveStatusCode(set: { status?: number | string }, statusOverride?: number): number {
+  if (statusOverride !== undefined) return statusOverride;
   if (!set.status) return 200;
   if (typeof set.status === "number") return set.status;
   const parsed = parseInt(set.status, 10);
@@ -32,7 +32,7 @@ function recordRequest(
   set: { status?: number | string; headers: Record<string, string> },
   handle: RegistryHandle,
   route: string,
-  errorStatus?: number,
+  statusOverride?: number,
 ): void {
   const url = new URL(request.url);
   const pathname = url.pathname;
@@ -46,7 +46,7 @@ function recordRequest(
   const durationSeconds = (Date.now() - startTime) / 1000;
 
   const routeLabel = route || extractRoutePattern(pathname);
-  const code = resolveStatusCode(set, errorStatus);
+  const code = resolveStatusCode(set, statusOverride);
 
   handle.http.requestsTotal.labels(request.method, routeLabel, statusRange(code)).inc();
   handle.http.requestDuration.labels(request.method, routeLabel).observe(durationSeconds);
@@ -73,13 +73,14 @@ export function httpElysiaPlugin(handle: RegistryHandle): any {
         if (pathname.startsWith(METRICS_ROUTE)) return;
         set.headers["x-request-start-time"] = Date.now().toString();
       })
-      .onAfterHandle(({ request, set, route }) => {
+      .onAfterHandle(({ request, set, route, responseValue }) => {
         recordRequest(
           request,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           set as any,
           handle,
           route,
+          responseValue instanceof Response ? responseValue.status : undefined,
         );
       })
       .onError(({ request, set, error, route }) => {
