@@ -264,6 +264,19 @@ describe('Jobs Routes', () => {
     });
   });
 
+  describe('GET /jobs', () => {
+    it('should reject an offset above the cap', async () => {
+      mockJobsService.getJobs.mockResolvedValue({ jobs: [], totalJobs: 0, nextCursor: null });
+
+      const atCap = await app.handle(new Request(`${BASE_URL}/jobs?offset=10000`));
+      const pastCap = await app.handle(new Request(`${BASE_URL}/jobs?offset=10001`));
+
+      expect(atCap.status).toBe(200);
+      expect(pastCap.status).toBe(400);
+      expect(mockJobsService.getJobs).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('GET /jobs/running-nodes', () => {
     it('should return 400 when market is missing', async () => {
       const res = await app.handle(
