@@ -55,6 +55,19 @@ describe("httpElysiaPlugin", () => {
     expect(output).toContain(`status_range="4xx"`);
   });
 
+  it("records the status of a returned Response", async () => {
+    const handle = createRegistry("api");
+    const app = new Elysia()
+      .use(httpElysiaPlugin(handle))
+      .get("/limited", () => new Response(null, { status: 429 }));
+
+    await app.handle(new Request("http://localhost/limited"));
+
+    const output = await handle.registry.metrics();
+    expect(output).toContain(`status_range="4xx"`);
+    expect(output).not.toContain(`status_range="2xx"`);
+  });
+
   it("uses Elysia's matched route template for params that aren't IDs/pubkeys/tokens", async () => {
     const handle = createRegistry("api");
     const app = new Elysia()

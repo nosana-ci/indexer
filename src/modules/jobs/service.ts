@@ -6,7 +6,7 @@ import JobStatsHourlyRepository, {
   type JobStatsBucketUnit,
 } from "../../repositories/job-stats-hourly.repository";
 import ProgramEventsRepository from "../../repositories/program-events.repository";
-import { AppError } from "../../errors";
+import { AppError, ValidationError } from "../../errors";
 import {
   GroupBy,
   JobState,
@@ -19,12 +19,28 @@ import {
   jobStateMappingReverse,
 } from "./model";
 import type { JobResponse, JobBatchItemResponse, JobEventResponse } from "./model";
+import type { JobCursor } from "../../repositories/jobs.repository";
 import {
   findMatchedAtListTime,
   nodeOnRun,
   syntheticPickup,
   type DerivedProgramEvent,
 } from "../../events/pickup";
+
+const COUNT_CACHE_TTL_MS = 60_000;
+const COUNT_CACHE_MAX = 1_000;
+
+function encodeCursor(job: JobCursor): string {
+  return Buffer.from(`${job.timeStart}:${job.id}`).toString("base64url");
+}
+
+function decodeCursor(cursor: string): JobCursor {
+  const [timeStart, id] = Buffer.from(cursor, "base64url").toString().split(":").map(Number);
+  if (!Number.isInteger(timeStart) || !Number.isInteger(id)) {
+    throw new ValidationError("Invalid 'cursor'");
+  }
+  return { timeStart, id };
+}
 
 // Time series are cheap reads now (the job_stats_hourly rollup, refreshed every
 // 5 minutes, or a live minute aggregate over at most 12 hours), so a short cache
@@ -115,30 +131,47 @@ export class JobsService {
     const maxLimit = 50;
     const effectiveLimit = Math.min(query.limit ?? 10, maxLimit);
     const state = query.state ? jobStateMappingReverse[query.state] : undefined;
+    const filters = {
+      state,
+      market: query.market,
+      node: query.node,
+      poster: query.poster,
+      payer: query.payer,
+    };
 
-    const [result, totalJobs] = await Promise.all([
+    const [rows, totalJobs] = await Promise.all([
       this.jobsRepo.findMany({
-        limit: effectiveLimit,
+        ...filters,
+        limit: effectiveLimit + 1,
         offset: query.offset ?? 0,
-        state,
-        market: query.market,
-        node: query.node,
-        poster: query.poster,
-        payer: query.payer,
+        after: query.cursor ? decodeCursor(query.cursor) : undefined,
+        order: query.order,
       }),
-      this.jobsRepo.countMany({
-        state,
-        market: query.market,
-        node: query.node,
-        poster: query.poster,
-        payer: query.payer,
-      }),
+      this.countJobsCached(filters),
     ]);
 
+    const jobs = rows.slice(0, effectiveLimit);
+    const last = jobs[jobs.length - 1];
     return {
-      jobs: result,
+      jobs,
       totalJobs,
+      nextCursor: rows.length > effectiveLimit ? encodeCursor(last) : null,
     };
+  }
+
+  private countCache = new Map<string, { count: number; expires: number }>();
+
+  // An exact count of a large table on every page view is what made deep
+  // paging expensive; a total that is up to a minute old is fine for display.
+  private async countJobsCached(filters: Parameters<JobsRepository["countMany"]>[0]) {
+    const key = JSON.stringify(filters);
+    const hit = this.countCache.get(key);
+    if (hit && hit.expires > Date.now()) return hit.count;
+
+    const count = await this.jobsRepo.countMany(filters);
+    if (this.countCache.size >= COUNT_CACHE_MAX) this.countCache.clear();
+    this.countCache.set(key, { count, expires: Date.now() + COUNT_CACHE_TTL_MS });
+    return count;
   }
 
   async getJobsByAddresses(addresses: string[], limit: number): Promise<JobBatchItemResponse[]> {

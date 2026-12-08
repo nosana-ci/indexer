@@ -59,6 +59,24 @@ createFlow("List jobs", (step) => {
     }
   });
 
+  step("GET /jobs pages through every job once with cursor, in both orders", async () => {
+    const pageAll = async (order: string) => {
+      const addresses: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const url = `${backendUrl}/jobs?limit=1&order=${order}&market=${marketAddress}`;
+        const body = await (await fetch(cursor ? `${url}&cursor=${cursor}` : url)).json();
+        addresses.push(...body.jobs.map((job: { address: string }) => job.address));
+        cursor = body.nextCursor;
+      } while (cursor);
+      return addresses;
+    };
+
+    const desc = await pageAll("desc");
+    expect(new Set(desc).size).toBe(2);
+    expect(await pageAll("asc")).toEqual([...desc].reverse());
+  });
+
   step("GET /jobs?limit=1 respects limit", async () => {
     const response = await fetch(`${backendUrl}/jobs?limit=1&market=${marketAddress}`);
     expect(response.status).toBe(200);

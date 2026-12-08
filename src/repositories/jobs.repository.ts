@@ -8,6 +8,7 @@ import {
   desc,
   eq,
   gt,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -18,6 +19,8 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+
+export type JobCursor = { timeStart: number; id: number };
 
 // Builds subqueries shared across repositories without needing a database handle.
 const qb = new QueryBuilder();
@@ -136,27 +139,40 @@ export default class JobsRepository {
   async findMany(params: {
     limit: number;
     offset: number;
+    after?: JobCursor;
+    order?: "desc" | "asc";
     state?: number;
     market?: string;
     node?: string;
     poster?: string;
     payer?: string;
   }) {
-    const { limit, offset, state, market, node, poster, payer } = params;
-    const conditions = [];
+    const { limit, offset, after, order = "desc", state, market, node, poster, payer } = params;
+    const conditions: (SQL | undefined)[] = [];
     if (state !== undefined) conditions.push(eq(jobs.state, state));
     if (market) conditions.push(eq(jobs.market, market));
     if (node) conditions.push(eq(jobs.node, node));
     if (poster) conditions.push(eq(jobs.project, poster));
     if (payer) conditions.push(eq(jobs.payer, payer));
 
+    // Keyset paging on (time_start, id): the bound on time_start alone lets
+    // Postgres range-scan the time_start indexes, the id test breaks ties.
+    if (after) {
+      const [atOrBeyond, beyond] = order === "desc" ? [lte, lt] : [gte, gt];
+      conditions.push(
+        atOrBeyond(jobs.timeStart, after.timeStart),
+        or(beyond(jobs.timeStart, after.timeStart), beyond(jobs.id, after.id)),
+      );
+    }
+
+    const dir = order === "desc" ? desc : asc;
     return this.db
       .select()
       .from(jobs)
       .where(conditions.length ? and(...conditions) : undefined)
-      .orderBy(desc(jobs.timeStart))
+      .orderBy(dir(jobs.timeStart), dir(jobs.id))
       .limit(limit)
-      .offset(offset)
+      .offset(after ? 0 : offset)
       .execute();
   }
 

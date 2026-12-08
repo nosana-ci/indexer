@@ -150,6 +150,8 @@ export type StatsType = StatsTotals | StatsByProject | StatsByMarket | StatsTime
 export const GetJobsQuery = t.Object({
   limit: t.Optional(t.Numeric({ minimum: 1, maximum: 50 })),
   offset: t.Optional(t.Numeric({ minimum: 0 })),
+  cursor: t.Optional(t.String()),
+  order: t.Optional(t.Union([t.Literal("desc"), t.Literal("asc")])),
   state: t.Optional(
     t.Union([
       t.Literal(JobState.QUEUED),

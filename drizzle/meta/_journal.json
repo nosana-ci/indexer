@@ -64,6 +64,13 @@
       "when": 1793082759800,
       "tag": "0008_market_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796715281339,
+      "tag": "0009_jobs_payer_project_indexes",
+      "breakpoints": true
     }
   ]
 }
