@@ -56,6 +56,23 @@ describe("JobOutcomesRepository.countSince", () => {
     );
   });
 
+  it("filters a node by the node column and a poster by the project column", async () => {
+    mockClientQuery.mockResolvedValueOnce({ rows: [["0", "0"]] });
+
+    await new JobOutcomesRepository().countSince({ since: 1000, node: "NodeB", poster: "PosterC" });
+
+    const [{ text }, params] = mockClientQuery.mock.calls[0] as [{ text: string }, unknown[]];
+    const sqlText = text.replace(/\s+/g, " ");
+    expect(sqlText).toMatch(/"jobs"\."node" = \$(\d+)/);
+    expect(sqlText).toMatch(/"jobs"\."project" = \$(\d+)/);
+    expect(sqlText).not.toContain('"jobs"."payer"');
+    expect(sqlText).not.toContain('"jobs"."market" = $');
+    const placeholder = (column: string) =>
+      Number(sqlText.match(new RegExp(`"jobs"\\."${column}" = \\$(\\d+)`))?.[1]) - 1;
+    expect(params[placeholder("node")]).toBe("NodeB");
+    expect(params[placeholder("project")]).toBe("PosterC");
+  });
+
   it("returns zeros when the database returns no row", async () => {
     mockClientQuery.mockResolvedValueOnce({ rows: [] });
 

@@ -213,7 +213,8 @@ export const GetJobOutcomesQuery = t.Object({
   market: t.Optional(t.String()),
   node: t.Optional(t.String()),
   poster: t.Optional(t.String()),
-  hours: t.Optional(t.Numeric({ minimum: 1, maximum: 168, default: 24 })),
+  // Whole hours: the window start is compared with the integer time_end column.
+  hours: t.Optional(t.Integer({ minimum: 1, maximum: 168, default: 24 })),
 });
 
 export const JobOutcomesResponse = t.Object({

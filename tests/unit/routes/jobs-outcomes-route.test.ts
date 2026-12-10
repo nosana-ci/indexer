@@ -49,7 +49,14 @@ describe("GET /jobs/outcomes", () => {
   it("rejects a window over a week", async () => {
     const res = await jobsRouter.handle(new Request("http://localhost/jobs/outcomes?hours=200"));
 
-    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBe(422);
+    expect(mockCountSince).not.toHaveBeenCalled();
+  });
+
+  it("rejects a fractional number of hours", async () => {
+    const res = await jobsRouter.handle(new Request("http://localhost/jobs/outcomes?hours=1.5"));
+
+    expect(res.status).toBe(422);
     expect(mockCountSince).not.toHaveBeenCalled();
   });
 });
