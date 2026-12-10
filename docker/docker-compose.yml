@@ -72,7 +72,9 @@ services:
       PORT: 3006
 
   localnet:
-    image: nosana/localnet:latest
+    # Pinned: the scenario tests set the chain up with the @nosana/kit and @nosana/scenario
+    # versions in bun.lock, so the image moves together with them.
+    image: nosana/localnet:v2.23.0
     ports:
       - 8899:8899
       - 8900:8900
