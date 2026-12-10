@@ -208,3 +208,20 @@ export const JobsCountResponse = t.Object({
     STOPPED: t.Number(),
   }),
 });
+
+export const GetJobOutcomesQuery = t.Object({
+  market: t.Optional(t.String()),
+  node: t.Optional(t.String()),
+  poster: t.Optional(t.String()),
+  // Whole hours: the window start is compared with the integer time_end column.
+  hours: t.Optional(t.Integer({ minimum: 1, maximum: 168, default: 24 })),
+});
+
+export const JobOutcomesResponse = t.Object({
+  since: t.Number({ description: "Start of the window, unix seconds." }),
+  finished: t.Number({ description: "Jobs that finished in the window with a result status." }),
+  failed: t.Number({
+    description:
+      "Of those, jobs whose status is failed, init error, logistics-error or validation-error.",
+  }),
+});

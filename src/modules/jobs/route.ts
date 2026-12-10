@@ -8,8 +8,11 @@ import {
   GetJobsCountQuery,
   GetLongRunningJobsQuery,
   JobsCountResponse,
+  GetJobOutcomesQuery,
+  JobOutcomesResponse,
 } from "./model";
 import { JobsService } from "./service";
+import { JobOutcomesService } from "./outcomes.service";
 import {
   jobsRateLimit,
   jobsHourlyRateLimit,
@@ -17,6 +20,7 @@ import {
 } from "../../middleware/rate-limit";
 
 const jobsService = new JobsService();
+const jobOutcomesService = new JobOutcomesService();
 
 const jobsRouter = new Elysia({ prefix: "/jobs" })
   .decorate("jobsService", jobsService)
@@ -152,6 +156,17 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
       },
     },
   )
+  .get("/outcomes", ({ query }) => jobOutcomesService.lastHours(query), {
+    query: GetJobOutcomesQuery,
+    response: { 200: JobOutcomesResponse },
+    detail: {
+      summary: "Job outcomes over recent hours",
+      description:
+        "Jobs that finished in the last `hours` (default 24) with a result status, and how many of " +
+        "them failed, with optional filtering by market, node and poster.",
+      tags: ["Jobs"],
+    },
+  })
   .post(
     "/batch",
     async ({ body, jobsService }) => {
