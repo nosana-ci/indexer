@@ -1,5 +1,21 @@
 import { getDb } from "../db/client";
-import { sql } from "drizzle-orm";
+import { and, asc, gte, inArray, lte, sql } from "drizzle-orm";
+import { dailyEarnings } from "../db/tables/daily-earnings";
+
+/** Which daily earnings rows to read; dates are inclusive UTC days (YYYY-MM-DD). */
+export type DailyEarningsFilter = {
+  nodes: string[];
+  markets?: string[];
+  startDate: string;
+  endDate: string;
+};
+
+export type DailyEarningRow = {
+  date: string;
+  node: string;
+  market: string;
+  totalEarnedUsd: number;
+};
 
 export default class DailyEarningsRepository {
   private get db() {
@@ -28,5 +44,26 @@ export default class DailyEarningsRepository {
             AND sub.usd_reward_per_hour IS NOT NULL
       )
     `);
+  }
+
+  /** The stored rows matching `filter`, ordered by date, node, then market. */
+  async findMany(filter: DailyEarningsFilter): Promise<DailyEarningRow[]> {
+    return this.db
+      .select({
+        date: dailyEarnings.date,
+        node: dailyEarnings.node,
+        market: dailyEarnings.market,
+        totalEarnedUsd: sql`${dailyEarnings.totalEarnedUsd}`.mapWith(Number),
+      })
+      .from(dailyEarnings)
+      .where(
+        and(
+          inArray(dailyEarnings.node, filter.nodes),
+          filter.markets ? inArray(dailyEarnings.market, filter.markets) : undefined,
+          gte(dailyEarnings.date, filter.startDate),
+          lte(dailyEarnings.date, filter.endDate),
+        ),
+      )
+      .orderBy(asc(dailyEarnings.date), asc(dailyEarnings.node), asc(dailyEarnings.market));
   }
 }

@@ -1,4 +1,4 @@
-import { pgTable, varchar, numeric, serial, date, unique } from "drizzle-orm/pg-core";
+import { pgTable, varchar, numeric, serial, date, unique, index } from "drizzle-orm/pg-core";
 import { MAX_PUBKEY_LENGTH } from "../constants";
 
 export const dailyEarnings = pgTable(
@@ -12,6 +12,10 @@ export const dailyEarnings = pgTable(
   },
   (table) => ({
     dailyEarningsUnique: unique("daily_earnings_unique").on(table.date, table.node, table.market),
+    // Earnings are read by node over a date range (GET /stats/daily-earnings,
+    // /stats/earning-history). The unique key leads with date, so without this
+    // a read scans every node's rows for each day in the range.
+    nodeDateIdx: index("idx_daily_earnings_node_date").on(table.node, table.date),
   }),
 );
 

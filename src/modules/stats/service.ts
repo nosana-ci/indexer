@@ -1,6 +1,9 @@
 import type { NosanaClient } from "@nosana/kit";
 import { sql } from "drizzle-orm";
 import StatsRepository from "../../repositories/stats.repository";
+import DailyEarningsRepository, {
+  type DailyEarningsFilter,
+} from "../../repositories/daily-earnings.repository";
 import parentLogger from "../../logger";
 import { ValidationError } from "../../errors";
 import {
@@ -23,10 +26,12 @@ const logger = parentLogger.child({ module: "stats" });
 export default class StatsService {
   private readonly nosanaClient: NosanaClient | null;
   private readonly statsRepo: StatsRepository;
+  private readonly dailyEarningsRepo: DailyEarningsRepository;
 
   constructor(nosanaClient: NosanaClient | null = null) {
     this.nosanaClient = nosanaClient;
     this.statsRepo = new StatsRepository();
+    this.dailyEarningsRepo = new DailyEarningsRepository();
   }
 
   private requireClient(): NosanaClient {
@@ -437,5 +442,9 @@ export default class StatsService {
       totalEarnedAllTime,
       currentMonth: result.currentMonth,
     };
+  }
+
+  async getDailyEarnings(filter: DailyEarningsFilter) {
+    return { results: await this.dailyEarningsRepo.findMany(filter) };
   }
 }

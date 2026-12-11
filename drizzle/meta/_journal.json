@@ -71,6 +71,13 @@
       "when": 1796715281339,
       "tag": "0009_jobs_payer_project_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796897169682,
+      "tag": "0010_daily_earnings_node_date_index",
+      "breakpoints": true
     }
   ]
 }
