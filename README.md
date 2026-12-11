@@ -90,6 +90,8 @@ Base URL is the server root (e.g. `http://localhost:3000`). All job and stats en
 | `GET` | `/stats/price` | NOS price (USD). Query: optional `timestamp` (Unix seconds) or `date` (YYYY-MM-DD)—defaults to now; optional `maxAgeMinutes`. |
 | `GET` | `/stats/spending-history` | Spending history for an address. Query: `address`, `start_date`, `end_date`, `group_by`. |
 | `GET` | `/stats/earning-history` | Earning history for a node (same query shape). |
+| `GET` | `/stats/daily-earnings` | Completed-job USD earnings per day, node and market. Query: `nodes` (required, 1–100 comma-separated), `markets` (optional, up to 100 comma-separated), `start_date` and `end_date` (required, `YYYY-MM-DD`, inclusive, at most 366 days). Returns `{ "results": [{ "date", "node", "market", "totalEarnedUsd" }] }` ordered by date, node, market; days without earnings are omitted. |
+| `GET` | `/stats/earnings-totals` | All-time completed-job USD earnings per node. Query: `nodes` (required, 1–100 comma-separated). Returns `{ "results": [{ "node", "totalEarnedUsd" }] }`, every distinct node asked for once in the order asked, `0` for a node that has not earned. |
 
 ---
 

@@ -22,6 +22,37 @@ export const SpendingHistoryQuery = t.Object({
   group_by: t.Optional(t.Union([t.Literal("day"), t.Literal("month")])),
 });
 
+export const DailyEarningsQuery = t.Object({
+  nodes: t.String({ description: "Comma-separated node addresses" }),
+  markets: t.Optional(t.String({ description: "Comma-separated market addresses" })),
+  start_date: t.String({ description: "First UTC day, YYYY-MM-DD, inclusive" }),
+  end_date: t.String({ description: "Last UTC day, YYYY-MM-DD, inclusive" }),
+});
+
+export const DailyEarningsResponse = t.Object({
+  results: t.Array(
+    t.Object({
+      date: t.String(),
+      node: t.String(),
+      market: t.String(),
+      totalEarnedUsd: t.Number(),
+    }),
+  ),
+});
+
+export const EarningsTotalsQuery = t.Object({
+  nodes: t.String({ description: "Comma-separated node addresses" }),
+});
+
+export const EarningsTotalsResponse = t.Object({
+  results: t.Array(
+    t.Object({
+      node: t.String(),
+      totalEarnedUsd: t.Number(),
+    }),
+  ),
+});
+
 export const SpendingHistoryResponse = t.Object({
   userAddress: t.String(),
   startDate: t.String(),
