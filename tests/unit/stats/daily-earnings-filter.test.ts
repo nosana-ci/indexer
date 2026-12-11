@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_DAILY_EARNINGS_ADDRESSES,
   MAX_DAILY_EARNINGS_RANGE_DAYS,
   parseDailyEarningsFilter,
 } from "../../../src/modules/stats/daily-earnings-filter";
+import { MAX_ADDRESSES_PER_REQUEST } from "../../../src/modules/stats/address-list";
 import { ValidationError } from "../../../src/errors";
 
 const addressList = (prefix: string, n: number) =>
@@ -44,14 +44,14 @@ describe("parseDailyEarningsFilter", () => {
     expect(parseLists("node-a").markets).toBeUndefined();
   });
 
-  it(`accepts ${MAX_DAILY_EARNINGS_ADDRESSES} nodes`, () => {
-    expect(parseLists(addressList("node", MAX_DAILY_EARNINGS_ADDRESSES)).nodes).toHaveLength(
-      MAX_DAILY_EARNINGS_ADDRESSES,
+  it(`accepts ${MAX_ADDRESSES_PER_REQUEST} nodes`, () => {
+    expect(parseLists(addressList("node", MAX_ADDRESSES_PER_REQUEST)).nodes).toHaveLength(
+      MAX_ADDRESSES_PER_REQUEST,
     );
   });
 
   it.each([
-    ["more than 100", addressList("node", MAX_DAILY_EARNINGS_ADDRESSES + 1)],
+    ["more than 100", addressList("node", MAX_ADDRESSES_PER_REQUEST + 1)],
     ["an empty string", ""],
     ["an empty entry", "node-a,,node-b"],
     ["a trailing comma", "node-a,"],
@@ -62,7 +62,7 @@ describe("parseDailyEarningsFilter", () => {
   });
 
   it.each([
-    ["more than 100", addressList("market", MAX_DAILY_EARNINGS_ADDRESSES + 1)],
+    ["more than 100", addressList("market", MAX_ADDRESSES_PER_REQUEST + 1)],
     ["an empty string", ""],
   ])("rejects markets with %s", (_, markets) => {
     expect(() => parseLists("node-a", markets)).toThrow(

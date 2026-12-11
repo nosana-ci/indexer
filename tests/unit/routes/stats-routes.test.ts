@@ -21,6 +21,7 @@ const mockStatsService = {
   getSpendingHistory: vi.fn(),
   getNodeEarningsHistory: vi.fn(),
   getDailyEarnings: vi.fn(),
+  getEarningsTotals: vi.fn(),
 } as any;
 
 function createApp() {
@@ -242,5 +243,51 @@ describe('Stats Routes - /stats/daily-earnings', () => {
 
     expect(res.status).toBe(400);
     expect(mockStatsService.getDailyEarnings).not.toHaveBeenCalled();
+  });
+});
+
+describe('Stats Routes - /stats/earnings-totals', () => {
+  const TOTALS_URL = `${BASE_URL}/stats/earnings-totals`;
+  const nodeList = (n: number) => Array.from({ length: n }, (_, i) => `node-${i}`);
+  let app: ReturnType<typeof createApp>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    app = createApp();
+  });
+
+  it('splits nodes on commas and returns the totals', async () => {
+    const results = [
+      { node: 'node-a', totalEarnedUsd: 120.5 },
+      { node: 'node-b', totalEarnedUsd: 0 },
+    ];
+    mockStatsService.getEarningsTotals.mockResolvedValue({ results });
+
+    const res = await app.handle(new Request(`${TOTALS_URL}?nodes=node-a, node-b`));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ results });
+    expect(mockStatsService.getEarningsTotals).toHaveBeenCalledWith(['node-a', 'node-b']);
+  });
+
+  it('accepts 100 nodes', async () => {
+    mockStatsService.getEarningsTotals.mockResolvedValue({ results: [] });
+
+    const res = await app.handle(new Request(`${TOTALS_URL}?nodes=${nodeList(100).join(',')}`));
+
+    expect(res.status).toBe(200);
+    expect(mockStatsService.getEarningsTotals.mock.calls[0][0]).toHaveLength(100);
+  });
+
+  it.each([
+    ['more than 100 nodes', `nodes=${nodeList(101).join(',')}`],
+    ['no nodes', ''],
+    ['an empty node list', 'nodes='],
+    ['an empty node between commas', 'nodes=node-a,,node-b'],
+  ])('returns 400 for %s', async (_, query) => {
+    const res = await app.handle(new Request(`${TOTALS_URL}?${query}`));
+
+    expect(res.status).toBe(400);
+    expect(mockStatsService.getEarningsTotals).not.toHaveBeenCalled();
   });
 });

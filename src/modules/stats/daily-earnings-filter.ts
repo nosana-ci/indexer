@@ -1,9 +1,7 @@
 import { ValidationError } from "../../errors";
+import { parseAddressList } from "./address-list";
 import type { DailyEarningsFilter } from "../../repositories/daily-earnings.repository";
 import type { DailyEarningsQuery } from "./model";
-
-// One call covers a batch of nodes; the cap keeps the IN list and URL bounded.
-export const MAX_DAILY_EARNINGS_ADDRESSES = 100;
 
 // A full leap year, counting both ends.
 export const MAX_DAILY_EARNINGS_RANGE_DAYS = 366;
@@ -12,7 +10,7 @@ const MS_PER_DAY = 86_400_000;
 
 /**
  * Turns the raw query into a repository filter. Throws a ValidationError unless
- * `nodes` (and `markets`, when given) list 1 to MAX_DAILY_EARNINGS_ADDRESSES
+ * `nodes` (and `markets`, when given) list 1 to MAX_ADDRESSES_PER_REQUEST
  * non-empty comma-separated addresses, and the dates are real calendar days,
  * in order, covering at most MAX_DAILY_EARNINGS_RANGE_DAYS days.
  */
@@ -49,14 +47,4 @@ function parseUtcDay(value: string, name: string): number {
     throw new ValidationError(`Invalid '${name}'; use a calendar date as YYYY-MM-DD`);
   }
   return ms;
-}
-
-function parseAddressList(value: string, name: string): string[] {
-  const addresses = value.split(",").map((address) => address.trim());
-  if (addresses.includes("") || addresses.length > MAX_DAILY_EARNINGS_ADDRESSES) {
-    throw new ValidationError(
-      `'${name}' must list 1 to ${MAX_DAILY_EARNINGS_ADDRESSES} comma-separated addresses`,
-    );
-  }
-  return addresses;
 }

@@ -447,4 +447,16 @@ export default class StatsService {
   async getDailyEarnings(filter: DailyEarningsFilter) {
     return { results: await this.dailyEarningsRepo.findMany(filter) };
   }
+
+  /** Every distinct node once, in the order given; one that never earned has 0. */
+  async getEarningsTotals(nodes: string[]) {
+    const totals = await this.dailyEarningsRepo.sumByNode(nodes);
+    const byNode = new Map(totals.map((t) => [t.node, t.totalEarnedUsd]));
+    return {
+      results: [...new Set(nodes)].map((node) => ({
+        node,
+        totalEarnedUsd: byNode.get(node) ?? 0,
+      })),
+    };
+  }
 }

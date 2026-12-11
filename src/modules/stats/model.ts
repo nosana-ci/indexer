@@ -40,6 +40,19 @@ export const DailyEarningsResponse = t.Object({
   ),
 });
 
+export const EarningsTotalsQuery = t.Object({
+  nodes: t.String({ description: "Comma-separated node addresses" }),
+});
+
+export const EarningsTotalsResponse = t.Object({
+  results: t.Array(
+    t.Object({
+      node: t.String(),
+      totalEarnedUsd: t.Number(),
+    }),
+  ),
+});
+
 export const SpendingHistoryResponse = t.Object({
   userAddress: t.String(),
   startDate: t.String(),

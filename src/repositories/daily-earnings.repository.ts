@@ -17,6 +17,11 @@ export type DailyEarningRow = {
   totalEarnedUsd: number;
 };
 
+export type NodeEarningsTotal = {
+  node: string;
+  totalEarnedUsd: number;
+};
+
 export default class DailyEarningsRepository {
   private get db() {
     return getDb();
@@ -65,5 +70,17 @@ export default class DailyEarningsRepository {
         ),
       )
       .orderBy(asc(dailyEarnings.date), asc(dailyEarnings.node), asc(dailyEarnings.market));
+  }
+
+  /** All-time earnings of each node that has any; nodes without rows are left out. */
+  async sumByNode(nodes: string[]): Promise<NodeEarningsTotal[]> {
+    return this.db
+      .select({
+        node: dailyEarnings.node,
+        totalEarnedUsd: sql`sum(${dailyEarnings.totalEarnedUsd})`.mapWith(Number),
+      })
+      .from(dailyEarnings)
+      .where(inArray(dailyEarnings.node, nodes))
+      .groupBy(dailyEarnings.node);
   }
 }

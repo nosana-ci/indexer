@@ -71,3 +71,26 @@ describe("DailyEarningsRepository.findMany", () => {
     ]);
   });
 });
+
+describe("DailyEarningsRepository.sumByNode", () => {
+  it("sums each node's earnings over all days and markets", async () => {
+    mockClientQuery.mockResolvedValueOnce({ rows: [] });
+
+    await new DailyEarningsRepository().sumByNode(["node-a", "node-b"]);
+
+    const { sql, params } = firstCall();
+    expect(sql).toContain('select "node", sum("total_earned_usd") from "daily_earnings"');
+    expect(sql).toContain('"daily_earnings"."node" in ($1, $2)');
+    expect(sql).toContain('group by "daily_earnings"."node"');
+    expect(sql).not.toContain('"daily_earnings"."date"');
+    expect(params).toEqual(["node-a", "node-b"]);
+  });
+
+  it("returns each total as a number", async () => {
+    mockClientQuery.mockResolvedValueOnce({ rows: [["node-a", "120.5"]] });
+
+    const totals = await new DailyEarningsRepository().sumByNode(["node-a"]);
+
+    expect(totals).toEqual([{ node: "node-a", totalEarnedUsd: 120.5 }]);
+  });
+});

@@ -1,11 +1,14 @@
 import { Elysia, t } from "elysia";
 import type StatsService from "./service";
-import { DailyEarningsQuery, DailyEarningsResponse, SpendingHistoryQuery } from "./model";
 import {
-  MAX_DAILY_EARNINGS_ADDRESSES,
-  MAX_DAILY_EARNINGS_RANGE_DAYS,
-  parseDailyEarningsFilter,
-} from "./daily-earnings-filter";
+  DailyEarningsQuery,
+  DailyEarningsResponse,
+  EarningsTotalsQuery,
+  EarningsTotalsResponse,
+  SpendingHistoryQuery,
+} from "./model";
+import { MAX_ADDRESSES_PER_REQUEST, parseAddressList } from "./address-list";
+import { MAX_DAILY_EARNINGS_RANGE_DAYS, parseDailyEarningsFilter } from "./daily-earnings-filter";
 import { getNosPrice } from "../../services/price.service";
 import { ValidationError } from "../../errors";
 
@@ -89,7 +92,8 @@ export default function statsRouter(statsService: StatsService) {
         },
       },
     )
-    .use(dailyEarningsRoute(statsService));
+    .use(dailyEarningsRoute(statsService))
+    .use(earningsTotalsRoute(statsService));
 }
 
 function dailyEarningsRoute(statsService: StatsService) {
@@ -105,10 +109,31 @@ function dailyEarningsRoute(statsService: StatsService) {
         summary: "List daily node earnings",
         description:
           "USD earned from completed jobs per UTC day, node and market, for up to " +
-          `${MAX_DAILY_EARNINGS_ADDRESSES} nodes and at most ${MAX_DAILY_EARNINGS_RANGE_DAYS} ` +
+          `${MAX_ADDRESSES_PER_REQUEST} nodes and at most ${MAX_DAILY_EARNINGS_RANGE_DAYS} ` +
           "days (both dates inclusive), optionally filtered by `markets` (up to " +
-          `${MAX_DAILY_EARNINGS_ADDRESSES}). Only days with earnings are returned, ordered by ` +
+          `${MAX_ADDRESSES_PER_REQUEST}). Only days with earnings are returned, ordered by ` +
           "date, node, then market.",
+        tags: ["Stats"],
+      },
+    },
+  );
+}
+
+function earningsTotalsRoute(statsService: StatsService) {
+  return new Elysia().get(
+    "/earnings-totals",
+    async ({ query }) => {
+      return await statsService.getEarningsTotals(parseAddressList(query.nodes, "nodes"));
+    },
+    {
+      query: EarningsTotalsQuery,
+      response: { 200: EarningsTotalsResponse },
+      detail: {
+        summary: "Total earnings per node",
+        description:
+          "USD earned from completed jobs over all time, for up to " +
+          `${MAX_ADDRESSES_PER_REQUEST} nodes. Every distinct node asked for is in the ` +
+          "results, in the order asked, with 0 for a node that has not earned.",
         tags: ["Stats"],
       },
     },
