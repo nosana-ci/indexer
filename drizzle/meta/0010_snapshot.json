@@ -1,5 +1,5 @@
 {
-  "id": "01635aee-8e7b-48a2-93a6-c39a760ef951",
+  "id": "17535ae9-6e35-42a3-bf4c-7e0d06f6cabb",
   "prevId": "b15a2642-6272-4134-896b-b156064fa950",
   "version": "7",
   "dialect": "postgresql",
@@ -749,8 +749,8 @@
         }
       },
       "indexes": {
-        "idx_daily_earnings_node_date": {
-          "name": "idx_daily_earnings_node_date",
+        "idx_daily_earnings_node_cover": {
+          "name": "idx_daily_earnings_node_cover",
           "columns": [
             {
               "expression": "node",
@@ -760,6 +760,18 @@
             },
             {
               "expression": "date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "market",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "total_earned_usd",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
