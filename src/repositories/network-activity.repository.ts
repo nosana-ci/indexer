@@ -27,8 +27,6 @@ export type WaitingJobs = { market: string; poster: string; jobs: number; oldest
 /** Jobs a node finished over a window, and how many of them failed. */
 export type NodeOutcomes = { node: string; finished: number; failed: number };
 
-/** Jobs a node finished in one market over a window, failed ones included. */
-
 export type ActivityGroup = "market" | "poster";
 
 // A queued job leaves the table only when its market account changes on-chain,

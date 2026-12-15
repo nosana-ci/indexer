@@ -185,10 +185,12 @@ createFlow("Network activity counts each job in its windows", (step) => {
   step("classifies the last day's failures by cause", async () => {
     const { failures } = await repositories();
     const since = now - DAY;
-    const [causes, posterShares] = await Promise.all([
-      failures.topCauses(since, 1000),
-      failures.sharesBy("poster", since),
-    ]);
+    const causes = await failures.topCauses(since, 1000);
+    const posterShares = await failures.sharesBy(
+      "poster",
+      since,
+      causes.map((row) => row.cause),
+    );
     const posters = posterShares.map(({ address, ...row }) => ({ ...row, poster: address }));
 
     expect(causes.find((row) => row.cause === diskFull)).toEqual({
@@ -228,10 +230,12 @@ createFlow("Network activity counts each job in its windows", (step) => {
   step("names each cause's nodes and markets and its newest jobs", async () => {
     const { failures } = await repositories();
     const since = now - DAY;
-    const [nodes, markets, examples] = await Promise.all([
-      failures.sharesBy("node", since, ofMarket),
-      failures.sharesBy("market", since, ofMarket),
-      failures.examples(since, 1, ofMarket),
+    const causes = [diskFull, imagePull, "exit 137 in train", "no reason recorded"];
+    const [nodes, markets, examples, onlyDiskFull] = await Promise.all([
+      failures.sharesBy("node", since, causes, ofMarket),
+      failures.sharesBy("market", since, causes, ofMarket),
+      failures.examples(since, causes, 1, ofMarket),
+      failures.sharesBy("market", since, [diskFull], ofMarket),
     ]);
     const node = { cause: diskFull, kind: "node" };
 
@@ -248,6 +252,7 @@ createFlow("Network activity counts each job in its windows", (step) => {
       address: market,
       jobs: 2,
     });
+    expect(onlyDiskFull.map((row) => row.cause)).toEqual([diskFull]);
     // Newest first, one per cause; the two disk-full failures end together, so by address.
     expect(examples).toEqual([
       { cause: "exit 137 in train", kind: "program", job: `${market}-past-timeout` },

@@ -190,7 +190,8 @@ describe("GET /jobs/network", () => {
     const body = await (await get()).json();
 
     expect(failures.topCauses).toHaveBeenCalledWith(now - DAY, 5, undefined);
-    expect(failures.examples).toHaveBeenCalledWith(now - DAY, 3, undefined);
+    expect(failures.sharesBy).toHaveBeenCalledWith("node", now - DAY, [exit.cause], undefined);
+    expect(failures.examples).toHaveBeenCalledWith(now - DAY, [exit.cause], 3, undefined);
     expect(body.failureCauses).toEqual([
       {
         ...exit,
@@ -267,9 +268,18 @@ describe("GET /jobs/network", () => {
     });
   });
 
+  it("reads no shares or examples when nothing failed", async () => {
+    const body = await (await get()).json();
+
+    expect(body.failureCauses).toEqual([]);
+    expect(failures.sharesBy).not.toHaveBeenCalled();
+    expect(failures.examples).not.toHaveBeenCalled();
+  });
+
   it("restricts every query to the one filter given", async () => {
     const now = Math.floor(Date.now() / 1000);
     const filter = { field: "node", address: "NodeA" };
+    failures.topCauses.mockResolvedValue([{ cause: "c", kind: "node", jobs: 1, nodes: 1 }]);
 
     expect((await get("?node=NodeA")).status).toBe(200);
 

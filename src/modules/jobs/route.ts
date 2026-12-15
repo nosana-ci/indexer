@@ -211,8 +211,7 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
           "Over the `range` (default 24h), per market and in total: jobs finished and failed and " +
           "GPU hours in use, with jobs running and waiting now; the nodes running a job; the top " +
           "posters by GPU hours and the whole network with a series per bucket; the same totals " +
-          "and series over the comparison window; the top failure causes and the nodes failing " +
-          "most. Counted the same way as the network alerts; cached 30 seconds for 24h, 5 " +
+          "and series over the comparison window; the top failure causes. Counted the same way as the network alerts; cached 30 seconds for 24h, 5 " +
           "minutes for 3d and 7d, an hour for 30d and longer. With `market`, `poster` or `node` " +
           "(at most one; 400 otherwise) " +
           "every figure counts only that market's, poster's or node's jobs. " +

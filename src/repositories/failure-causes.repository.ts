@@ -57,8 +57,13 @@ export default class FailureCausesRepository {
       .limit(limit);
   }
 
-  /** Failed jobs since `since` per cause and market, poster or node. */
-  async sharesBy(field: JobField, since: number, filter?: JobFilter): Promise<FailureCauseShare[]> {
+  /** Failed jobs since `since` with one of `causes`, per cause and market, poster or node. */
+  async sharesBy(
+    field: JobField,
+    since: number,
+    causes: string[],
+    filter?: JobFilter,
+  ): Promise<FailureCauseShare[]> {
     const failures = this.failuresSince(since, filter);
     return this.db
       .select({
@@ -68,6 +73,7 @@ export default class FailureCausesRepository {
         jobs: count(),
       })
       .from(failures)
+      .where(inArray(failures.cause, causes))
       .groupBy(failures.cause, failures.kind, failures[field]);
   }
 
@@ -86,9 +92,10 @@ export default class FailureCausesRepository {
       .groupBy(failures.node, failures.poster, failures.market);
   }
 
-  /** Up to `perCause` failed jobs since `since` for every cause, newest first. */
+  /** Up to `perCause` failed jobs since `since` for each of `causes`, newest first. */
   async examples(
     since: number,
+    causes: string[],
     perCause: number,
     filter?: JobFilter,
   ): Promise<FailureCauseExample[]> {
@@ -105,6 +112,7 @@ export default class FailureCausesRepository {
         )`.as("rank"),
       })
       .from(failures)
+      .where(inArray(failures.cause, causes))
       .as("ranked");
     return this.db
       .select({ cause: ranked.cause, kind: ranked.kind, job: ranked.job })

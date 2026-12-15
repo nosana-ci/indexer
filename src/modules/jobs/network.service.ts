@@ -121,15 +121,20 @@ export class NetworkActivityService {
     };
   }
 
-  /** The top causes of the window's failed jobs. */
+  /**
+   * The top causes of the window's failed jobs. Their shares and examples are read for those causes
+   * only, since every cause over a long window can mean hundreds of thousands of rows.
+   */
   private async failuresWithin(window: TimeWindow, filter: JobFilter | undefined) {
     const { since } = window;
-    const [causes, posters, nodes, markets, examples] = await Promise.all([
-      this.failures.topCauses(since, TOP_FAILURE_CAUSES, filter),
-      this.failures.sharesBy("poster", since, filter),
-      this.failures.sharesBy("node", since, filter),
-      this.failures.sharesBy("market", since, filter),
-      this.failures.examples(since, EXAMPLE_JOBS_PER_CAUSE, filter),
+    const causes = await this.failures.topCauses(since, TOP_FAILURE_CAUSES, filter);
+    const top = causes.map((c) => c.cause);
+    if (top.length === 0) return { failureCauses: [] };
+    const [posters, nodes, markets, examples] = await Promise.all([
+      this.failures.sharesBy("poster", since, top, filter),
+      this.failures.sharesBy("node", since, top, filter),
+      this.failures.sharesBy("market", since, top, filter),
+      this.failures.examples(since, top, EXAMPLE_JOBS_PER_CAUSE, filter),
     ]);
     return { failureCauses: failureCauses({ causes, posters, nodes, markets, examples }) };
   }
