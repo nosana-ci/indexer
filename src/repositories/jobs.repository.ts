@@ -1,6 +1,7 @@
 import { getDb } from "../db/client";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { jobs, type InsertJob, type SelectJob } from "../db/tables/jobs";
+import { jobSpanEnd } from "./job-span";
 import {
   and,
   asc,
@@ -475,10 +476,8 @@ export default class JobsRepository {
  *
  * Runtime is time-weighted across every bucket a job spans rather than dumped
  * into its start bucket, so a job running across several days counts toward
- * each of them. Completed (`state = 2`) and running (`state = 1`) jobs count;
- * a job's effective interval is `[time_start, LEAST(end, now, time_start +
- * timeout)]`, `end` being `time_end` when completed, so a running job counts up
- * to now but never past its timeout. Jobs whose interval reaches past
+ * each of them. Completed (`state = 2`) and running (`state = 1`) jobs count,
+ * over `[time_start, jobSpanEnd]`. Jobs whose interval reaches past
  * `sinceUnix` are clipped to start there, which bounds the `generate_series`
  * fan-out. The filter is written so running jobs come from
  * `idx_jobs_state_timestart` and completed ones from
@@ -494,11 +493,7 @@ export function computeSecondsByBucket(sinceUnix: number, unit: string) {
   const spans = qb
     .select({
       s: sql<number>`GREATEST(${jobs.timeStart}, ${sinceUnix})`.as("s"),
-      e: sql<number>`LEAST(
-        CASE WHEN ${jobs.state} = 2 THEN ${jobs.timeEnd} ELSE ${now} END,
-        ${now},
-        ${jobs.timeStart} + ${jobs.timeout}
-      )`.as("e"),
+      e: jobSpanEnd(now).as("e"),
     })
     .from(jobs)
     .where(

@@ -1,4 +1,5 @@
 import { t } from "elysia";
+import { DEFAULT_NETWORK_RANGE, NETWORK_RANGES } from "./network-ranges";
 
 export const getByAddressParams = t.Object({
   address: t.String(),
@@ -223,5 +224,175 @@ export const JobOutcomesResponse = t.Object({
   failed: t.Number({
     description:
       "Of those, jobs whose status is failed, init error, logistics-error or validation-error.",
+  }),
+});
+
+const activityCounts = {
+  finished: t.Number({
+    description: "Jobs finished over the range with a result status.",
+  }),
+  failed: t.Number({
+    description:
+      "Of those, jobs whose status is failed, init error, logistics-error or validation-error.",
+  }),
+  running: t.Number({
+    description:
+      "Jobs in state 1 that are still within their timeout. Unlike /jobs/running, a job past " +
+      "its timeout is left out: it never reported its end.",
+  }),
+  waiting: t.Number({
+    description: "Jobs queued for a node now, listed within the last 24 hours.",
+  }),
+  gpuHours: t.Number({
+    description:
+      "GPU hours in use over the range; a job is one GPU, and never counts past its timeout.",
+  }),
+};
+
+const Point = t.Object({
+  start: t.Number({ description: "Start of the UTC-aligned bucket, unix seconds." }),
+  finished: t.Number(),
+  failed: t.Number(),
+  gpuHours: t.Number(),
+});
+
+const PosterActivity = t.Object({
+  poster: t.Nullable(t.String(), {
+    description: "The jobs' project; null sums every poster outside the top list.",
+  }),
+  ...activityCounts,
+  series: t.Array(Point, {
+    description: "Every bucket of the range, oldest first, every bucket present.",
+  }),
+});
+
+const FailureCause = t.Object({
+  cause: t.String({
+    description:
+      'The result\'s first error message, or "exit <code> in <operation id>", or the failed ' +
+      'operation\'s error message (first line), or "no reason recorded".',
+  }),
+  kind: t.Union([t.Literal("node"), t.Literal("program"), t.Literal("unknown")], {
+    description:
+      "node: the result carries error text; program: an operation exited with a code; " +
+      "unknown: anything else, including an operation that failed with only a message.",
+  }),
+  jobs: t.Number(),
+  nodes: t.Number({ description: "Distinct nodes that ran these jobs." }),
+  posters: t.Array(t.Object({ poster: t.String(), jobs: t.Number() }), {
+    description: "Who posted the failed jobs, most first.",
+  }),
+  nodeAddresses: t.Array(t.String(), {
+    description: "Up to 10 nodes that ran these jobs, most failures first.",
+  }),
+  markets: t.Array(t.Object({ market: t.String(), jobs: t.Number() }), {
+    description: "The markets of the failed jobs, most first.",
+  }),
+  exampleJobs: t.Array(t.String(), {
+    description: "Up to 3 of the failed jobs' addresses, newest first.",
+  }),
+});
+
+const NetworkRangeQuery = t.Optional(
+  t.UnionEnum(NETWORK_RANGES, {
+    default: DEFAULT_NETWORK_RANGE,
+    description:
+      "How far back range-dependent figures look: 24h (hourly buckets), 3d (3 hours), " +
+      "7d (6 hours), 30d or 90d (daily), 1y or all (weeks from Monday 00:00 UTC; all " +
+      "starts at the first job's week).",
+  }),
+);
+
+export const GetNetworkActivityQuery = t.Object({
+  range: NetworkRangeQuery,
+  market: t.Optional(t.String({ minLength: 1, description: "Only this market's jobs." })),
+  poster: t.Optional(t.String({ minLength: 1, description: "Only jobs posted by this project." })),
+  node: t.Optional(t.String({ minLength: 1, description: "Only jobs run by this node." })),
+});
+
+export const GetNetworkNodesQuery = t.Object({ range: NetworkRangeQuery });
+
+export const NetworkActivityResponse = t.Object({
+  asOf: t.Number({ description: "When the numbers were taken, unix seconds." }),
+  range: t.UnionEnum(NETWORK_RANGES),
+  bucketSeconds: t.Number({ description: "Length of one series bucket." }),
+  totals: t.Object(activityCounts),
+  totalsPrevious: t.Nullable(t.Object(activityCounts), {
+    description:
+      "`totals` over the comparison window: the same window 7 days earlier for 24h, 3d and 7d, " +
+      "the stretch just before for 30d and 90d; null for 1y and all. `running` and `waiting` " +
+      "are 0, since past queue and running states are not kept.",
+  }),
+  markets: t.Array(
+    t.Object({
+      market: t.String(),
+      ...activityCounts,
+      waitingLongestSeconds: t.Nullable(t.Number(), {
+        description: "How long the oldest waiting job has waited; null when none waits.",
+      }),
+    }),
+  ),
+  runningNodes: t.Array(t.String(), {
+    description: "Distinct nodes with a running job, as counted in `running`.",
+  }),
+  posters: t.Array(PosterActivity, {
+    description:
+      "The 10 posters with the most GPU hours over the range, then one entry for the rest.",
+  }),
+  series: t.Array(Point, {
+    description:
+      "Every poster summed, per bucket from the one holding the range's start to the one " +
+      "holding `asOf` (which is partial), oldest first.",
+  }),
+  seriesPrevious: t.Nullable(t.Array(Point), {
+    description:
+      "`series` over the comparison window, bucket by bucket, each by its own (earlier) start; " +
+      "the last one ends as far into its bucket as `asOf` does. Null for 1y and all.",
+  }),
+  failureCauses: t.Array(FailureCause, {
+    description: "The 5 causes with the most failed jobs over the range.",
+  }),
+  failingNodes: t.Array(
+    t.Object({
+      node: t.String(),
+      failed: t.Number({ description: 'Failed jobs whose cause is of kind "node".' }),
+      finished: t.Number({ description: "All jobs the node finished, failed ones included." }),
+      markets: t.Array(t.String(), { description: "The markets of those finished jobs." }),
+    }),
+    {
+      description: 'The 10 nodes with the most failures of kind "node" over the range, most first.',
+    },
+  ),
+});
+
+export const NetworkNodesResponse = t.Array(
+  t.Object({
+    node: t.String(),
+    finished: t.Number({
+      description: "Jobs the node finished over the range with a result status.",
+    }),
+    failed: t.Number({ description: "Of those, failed jobs as in /jobs/network `totals`." }),
+    nodeFailed: t.Number({
+      description: 'Of those, failures whose cause is of kind "node" (see `failureCauses`).',
+    }),
+    failures: t.Array(
+      t.Object({ poster: t.String(), failed: t.Number(), nodeFailed: t.Number() }),
+      {
+        description:
+          'The failed jobs per poster, most first, with their "node"-kind part. For a poster ' +
+          "whose jobs are known to work, every failure points at the node.",
+      },
+    ),
+  }),
+  { description: "Every node with a job finished over the range, in address order." },
+);
+
+export const NetworkFilterErrorResponse = t.Object({
+  message: t.String({ description: "Which filters were given; at most one is allowed." }),
+});
+
+export const AuthErrorResponse = t.Object({
+  message: t.String({
+    description: "Unauthorized (no valid admin token) or Forbidden (no scope).",
   }),
 });
