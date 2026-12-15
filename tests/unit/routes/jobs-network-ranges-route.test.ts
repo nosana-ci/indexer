@@ -108,7 +108,7 @@ describe("GET /jobs/network ranges", () => {
 
       const body = await (await get(`?range=${range}`)).json();
 
-      expect(body).toMatchObject({ range, bucketSeconds: bucket });
+      expect(body).toMatchObject({ range, bucketSeconds: bucket, since: now - length });
       expect(body.series[0].start).toBe(firstStart);
       expect(body.series[0].start % bucket).toBe(0);
       expect(body.series[body.series.length - 1].start).toBe(now - (now % bucket));
@@ -140,7 +140,7 @@ describe("GET /jobs/network ranges", () => {
 
     const body = await (await get(`?range=${range}&market=MarketA`)).json();
 
-    expect(body).toMatchObject({ range, bucketSeconds: 7 * DAY });
+    expect(body).toMatchObject({ range, bucketSeconds: 7 * DAY, since });
     expect(body.totalsPrevious).toBeNull();
     expect(body.seriesPrevious).toBeNull();
     expect(activity.windowTotals).not.toHaveBeenCalled();

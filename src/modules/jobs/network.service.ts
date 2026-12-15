@@ -23,6 +23,8 @@ import type { TimeBucket } from "../../repositories/time-bucket";
 
 export type NetworkActivity = {
   asOf: number;
+  /** Where the range starts; totals, markets and posters count from here, the series from its bucket. */
+  since: number;
   range: NetworkRange;
   bucketSeconds: number;
   totals: JobActivity;
@@ -70,6 +72,7 @@ export class NetworkActivityService {
     ]);
     return {
       asOf,
+      since: plan.window.since,
       range,
       bucketSeconds: plan.bucket.seconds,
       ...current,

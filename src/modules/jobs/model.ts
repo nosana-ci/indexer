@@ -314,6 +314,11 @@ export const GetNetworkNodesQuery = t.Object({ range: NetworkRangeQuery });
 
 export const NetworkActivityResponse = t.Object({
   asOf: t.Number({ description: "When the numbers were taken, unix seconds." }),
+  since: t.Number({
+    description:
+      "Where the range starts, unix seconds: `totals`, `markets` and `posters` count from here; " +
+      "`series` starts at the bucket holding it.",
+  }),
   range: t.UnionEnum(NETWORK_RANGES),
   bucketSeconds: t.Number({ description: "Length of one series bucket." }),
   totals: t.Object(activityCounts),
