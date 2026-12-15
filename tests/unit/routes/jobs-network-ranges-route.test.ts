@@ -5,7 +5,6 @@ const activity = vi.hoisted(() => ({
   waiting: vi.fn(),
   runningNodes: vi.fn(),
   windowTotals: vi.fn(),
-  finishedByNode: vi.fn(),
   firstJobStart: vi.fn(),
 }));
 const failures = vi.hoisted(() => ({ topCauses: vi.fn(), sharesBy: vi.fn(), examples: vi.fn() }));
@@ -17,7 +16,6 @@ vi.mock("../../../src/repositories/network-activity.repository", () => ({
     waiting = activity.waiting;
     runningNodes = activity.runningNodes;
     windowTotals = activity.windowTotals;
-    finishedByNode = activity.finishedByNode;
     firstJobStart = activity.firstJobStart;
   },
 }));
@@ -92,7 +90,6 @@ describe("GET /jobs/network ranges", () => {
     series.gpuSeconds.mockResolvedValue([]);
     const { group: _group, running: _running, ...windowCounts } = counts("", 1);
     activity.windowTotals.mockResolvedValue(windowCounts);
-    activity.finishedByNode.mockResolvedValue([]);
     failures.topCauses.mockResolvedValue([]);
     failures.sharesBy.mockResolvedValue([]);
     failures.examples.mockResolvedValue([]);

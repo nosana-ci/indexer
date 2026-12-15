@@ -5,7 +5,6 @@ const activity = vi.hoisted(() => ({
   waiting: vi.fn(),
   runningNodes: vi.fn(),
   windowTotals: vi.fn(),
-  finishedByNode: vi.fn(),
   firstJobStart: vi.fn(),
 }));
 const failures = vi.hoisted(() => ({ topCauses: vi.fn(), sharesBy: vi.fn(), examples: vi.fn() }));
@@ -17,7 +16,6 @@ vi.mock("../../../src/repositories/network-activity.repository", () => ({
     waiting = activity.waiting;
     runningNodes = activity.runningNodes;
     windowTotals = activity.windowTotals;
-    finishedByNode = activity.finishedByNode;
     firstJobStart = activity.firstJobStart;
   },
 }));
@@ -98,7 +96,6 @@ describe("GET /jobs/network", () => {
     series.gpuSeconds.mockResolvedValue([]);
     const { group: _group, running: _running, ...windowCounts } = counts("", 1);
     activity.windowTotals.mockResolvedValue(windowCounts);
-    activity.finishedByNode.mockResolvedValue([]);
     failures.topCauses.mockResolvedValue([]);
     failures.sharesBy.mockResolvedValue([]);
     failures.examples.mockResolvedValue([]);
@@ -210,37 +207,6 @@ describe("GET /jobs/network", () => {
     ]);
   });
 
-  it("lists the nodes with the most node-kind failures with their finished jobs and markets", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    failures.sharesBy.mockImplementation(async (field: string) =>
-      field === "node"
-        ? [
-            { cause: "disk full", kind: "node", address: "NodeA", jobs: 2 },
-            { cause: "no gpu", kind: "node", address: "NodeA", jobs: 1 },
-            { cause: "disk full", kind: "node", address: "NodeB", jobs: 4 },
-            { cause: "exit 1 in run", kind: "program", address: "NodeC", jobs: 50 },
-          ]
-        : [],
-    );
-    activity.finishedByNode.mockResolvedValue([
-      { node: "NodeA", market: "MarketB", finished: 3 },
-      { node: "NodeA", market: "MarketA", finished: 7 },
-      { node: "NodeB", market: "MarketA", finished: 4 },
-    ]);
-
-    const body = await (await get()).json();
-
-    expect(activity.finishedByNode).toHaveBeenCalledWith(
-      ["NodeB", "NodeA"],
-      { since: now - DAY, until: now },
-      undefined,
-    );
-    expect(body.failingNodes).toEqual([
-      { node: "NodeB", failed: 4, finished: 4, markets: ["MarketA"] },
-      { node: "NodeA", failed: 3, finished: 10, markets: ["MarketA", "MarketB"] },
-    ]);
-  });
-
   it("sums every poster into one series", async () => {
     const now = Math.floor(Date.now() / 1000);
     const lastHour = now - (now % HOUR);
@@ -304,9 +270,6 @@ describe("GET /jobs/network", () => {
   it("restricts every query to the one filter given", async () => {
     const now = Math.floor(Date.now() / 1000);
     const filter = { field: "node", address: "NodeA" };
-    failures.sharesBy.mockImplementation(async (field: string) =>
-      field === "node" ? [{ cause: "disk full", kind: "node", address: "NodeA", jobs: 1 }] : [],
-    );
 
     expect((await get("?node=NodeA")).status).toBe(200);
 
@@ -315,7 +278,7 @@ describe("GET /jobs/network", () => {
       ...Object.values(failures).flatMap((mock) => mock.mock.calls),
       ...Object.values(series).flatMap((mock) => mock.mock.calls),
     ];
-    expect(calls).toHaveLength(15);
+    expect(calls).toHaveLength(14);
     for (const args of calls) expect(args[args.length - 1]).toEqual(filter);
     expect(activity.windowTotals).toHaveBeenCalledWith(
       { since: now - 8 * DAY, until: now - 7 * DAY },

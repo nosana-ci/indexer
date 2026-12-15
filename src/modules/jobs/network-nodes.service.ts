@@ -7,15 +7,15 @@ import { NETWORK_RANGES, rangeCacheTtlMs, rangePlan, type NetworkRange } from ".
 
 /**
  * A node's finished and failed jobs over a range; `nodeFailed` counts failures of kind "node".
- * `failures` splits the failed ones by poster, so a caller that trusts some posters' jobs can
- * count all of their failures against the node.
+ * `failures` splits the failed ones by poster and market, so a caller that trusts some posters'
+ * jobs can count all of their failures against the node, per node or per market.
  */
 export type NodeJobOutcomes = {
   node: string;
   finished: number;
   failed: number;
   nodeFailed: number;
-  failures: { poster: string; failed: number; nodeFailed: number }[];
+  failures: { poster: string; market: string; failed: number; nodeFailed: number }[];
 };
 
 /** Per-node job outcomes, for summing per operator. */
@@ -44,7 +44,7 @@ export class NetworkNodesService {
   }
 }
 
-/** Each node's outcomes with its failures per poster, most first, and their "node"-kind sum. */
+/** Each node's outcomes with its failures per poster and market, most first, and their "node"-kind sum. */
 export function withFailuresByPoster(
   outcomes: Omit<NodeJobOutcomes, "nodeFailed" | "failures">[],
   failures: NodePosterFailures[],
@@ -53,8 +53,13 @@ export function withFailuresByPoster(
   for (const row of failures) byNode.set(row.node, [...(byNode.get(row.node) ?? []), row]);
   return outcomes.map((row) => {
     const posters = (byNode.get(row.node) ?? [])
-      .map(({ poster, failed, nodeFailed }) => ({ poster, failed, nodeFailed }))
-      .sort((a, b) => b.failed - a.failed || a.poster.localeCompare(b.poster));
+      .map(({ poster, market, failed, nodeFailed }) => ({ poster, market, failed, nodeFailed }))
+      .sort(
+        (a, b) =>
+          b.failed - a.failed ||
+          a.poster.localeCompare(b.poster) ||
+          a.market.localeCompare(b.market),
+      );
     return {
       ...row,
       nodeFailed: posters.reduce((sum, p) => sum + p.nodeFailed, 0),

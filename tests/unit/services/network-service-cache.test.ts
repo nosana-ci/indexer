@@ -10,7 +10,6 @@ const activity = {
   waiting: vi.fn(),
   runningNodes: vi.fn(),
   windowTotals: vi.fn(),
-  finishedByNode: vi.fn(),
 };
 const failures = { topCauses: vi.fn(), sharesBy: vi.fn(), examples: vi.fn() };
 const series = { outcomes: vi.fn(), gpuSeconds: vi.fn() };

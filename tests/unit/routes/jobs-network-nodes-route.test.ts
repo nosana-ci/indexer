@@ -58,13 +58,14 @@ describe("GET /jobs/network/nodes", () => {
       { node: "NodeB", finished: 3, failed: 0 },
     ]);
     failures.failuresByNodeAndPoster.mockResolvedValue([
-      { node: "NodeA", poster: "ClientX", failed: 1, nodeFailed: 0 },
-      { node: "NodeA", poster: "PosterP", failed: 3, nodeFailed: 3 },
-      { node: "NodeC", poster: "ClientX", failed: 9, nodeFailed: 0 },
+      { node: "NodeA", poster: "ClientX", market: "MarketM", failed: 1, nodeFailed: 0 },
+      { node: "NodeA", poster: "PosterP", market: "MarketN", failed: 1, nodeFailed: 1 },
+      { node: "NodeA", poster: "PosterP", market: "MarketM", failed: 2, nodeFailed: 2 },
+      { node: "NodeC", poster: "ClientX", market: "MarketM", failed: 9, nodeFailed: 0 },
     ]);
   });
 
-  it("gives every node its finished and failed jobs, its node-kind failures, and its failures per poster", async () => {
+  it("gives every node its finished and failed jobs, its node-kind failures, and its failures per poster and market", async () => {
     const now = Math.floor(Date.now() / 1000);
 
     const res = await get();
@@ -79,8 +80,9 @@ describe("GET /jobs/network/nodes", () => {
         failed: 4,
         nodeFailed: 3,
         failures: [
-          { poster: "PosterP", failed: 3, nodeFailed: 3 },
-          { poster: "ClientX", failed: 1, nodeFailed: 0 },
+          { poster: "PosterP", market: "MarketM", failed: 2, nodeFailed: 2 },
+          { poster: "ClientX", market: "MarketM", failed: 1, nodeFailed: 0 },
+          { poster: "PosterP", market: "MarketN", failed: 1, nodeFailed: 1 },
         ],
       },
       { node: "NodeB", finished: 3, failed: 0, nodeFailed: 0, failures: [] },

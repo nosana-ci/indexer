@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, gte, inArray, min, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, min, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { jobs } from "../db/tables/jobs";
 import { jobColumns, matching, type JobFilter } from "./job-filter";
@@ -28,7 +28,6 @@ export type WaitingJobs = { market: string; poster: string; jobs: number; oldest
 export type NodeOutcomes = { node: string; finished: number; failed: number };
 
 /** Jobs a node finished in one market over a window, failed ones included. */
-export type NodeFinished = { node: string; market: string; finished: number };
 
 export type ActivityGroup = "market" | "poster";
 
@@ -124,20 +123,6 @@ export default class NetworkActivityRepository {
       .where(finishedWithin(window))
       .groupBy(jobs.node)
       .orderBy(asc(jobs.node));
-  }
-
-  /** Jobs each of `nodes` finished within the window, per market. */
-  async finishedByNode(
-    nodes: string[],
-    window: TimeWindow,
-    filter?: JobFilter,
-  ): Promise<NodeFinished[]> {
-    if (!nodes.length) return [];
-    return this.db
-      .select({ node: jobs.node, market: jobs.market, finished: count() })
-      .from(jobs)
-      .where(and(finishedWithin(window), inArray(jobs.node, nodes), matching(filter)))
-      .groupBy(jobs.node, jobs.market);
   }
 }
 

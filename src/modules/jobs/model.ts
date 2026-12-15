@@ -352,17 +352,6 @@ export const NetworkActivityResponse = t.Object({
   failureCauses: t.Array(FailureCause, {
     description: "The 5 causes with the most failed jobs over the range.",
   }),
-  failingNodes: t.Array(
-    t.Object({
-      node: t.String(),
-      failed: t.Number({ description: 'Failed jobs whose cause is of kind "node".' }),
-      finished: t.Number({ description: "All jobs the node finished, failed ones included." }),
-      markets: t.Array(t.String(), { description: "The markets of those finished jobs." }),
-    }),
-    {
-      description: 'The 10 nodes with the most failures of kind "node" over the range, most first.',
-    },
-  ),
 });
 
 export const NetworkNodesResponse = t.Array(
@@ -376,11 +365,16 @@ export const NetworkNodesResponse = t.Array(
       description: 'Of those, failures whose cause is of kind "node" (see `failureCauses`).',
     }),
     failures: t.Array(
-      t.Object({ poster: t.String(), failed: t.Number(), nodeFailed: t.Number() }),
+      t.Object({
+        poster: t.String(),
+        market: t.String(),
+        failed: t.Number(),
+        nodeFailed: t.Number(),
+      }),
       {
         description:
-          'The failed jobs per poster, most first, with their "node"-kind part. For a poster ' +
-          "whose jobs are known to work, every failure points at the node.",
+          'The failed jobs per poster and market, most first, with their "node"-kind part. For a ' +
+          "poster whose jobs are known to work, every failure points at the node.",
       },
     ),
   }),

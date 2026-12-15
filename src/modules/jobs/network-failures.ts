@@ -4,8 +4,6 @@ import type {
   FailureCauseShare,
   FailureKind,
 } from "../../repositories/failure-causes.repository";
-import type { NodeFinished } from "../../repositories/network-activity.repository";
-import { sumOf } from "./network-markets";
 
 export type FailureCause = FailureCauseCount & {
   posters: { poster: string; jobs: number }[];
@@ -13,9 +11,6 @@ export type FailureCause = FailureCauseCount & {
   markets: { market: string; jobs: number }[];
   exampleJobs: string[];
 };
-
-/** A node by its "node"-kind failures; `finished` counts all its finished jobs, failed ones included. */
-export type FailingNode = { node: string; failed: number; finished: number; markets: string[] };
 
 export type FailureSources = {
   causes: FailureCauseCount[];
@@ -47,42 +42,6 @@ export function failureCauses(sources: FailureSources): FailureCause[] {
         jobs,
       })),
       exampleJobs: ofCause(sources.examples).map((row) => row.job),
-    };
-  });
-}
-
-/** The `limit` nodes with the most "node"-kind failures, most first. */
-export function mostFailingNodes(
-  nodeShares: FailureCauseShare[],
-  limit: number,
-): { node: string; failed: number }[] {
-  return [...nodeFailuresByNode(nodeShares)]
-    .map(([node, jobs]) => ({ node, failed: jobs }))
-    .sort((a, b) => b.failed - a.failed || a.node.localeCompare(b.node))
-    .slice(0, limit);
-}
-
-/** Each node's "node"-kind failures, summed over causes. */
-export function nodeFailuresByNode(nodeShares: FailureCauseShare[]): Map<string, number> {
-  const failed = new Map<string, number>();
-  for (const row of nodeShares) {
-    if (row.kind === "node") failed.set(row.address, (failed.get(row.address) ?? 0) + row.jobs);
-  }
-  return failed;
-}
-
-/** The failing nodes with their finished jobs and the markets those ran in. */
-export function failingNodes(
-  nodes: { node: string; failed: number }[],
-  finished: NodeFinished[],
-): FailingNode[] {
-  return nodes.map(({ node, failed }) => {
-    const rows = finished.filter((row) => row.node === node);
-    return {
-      node,
-      failed,
-      finished: sumOf(rows, (row) => row.finished),
-      markets: rows.map((row) => row.market).sort(),
     };
   });
 }

@@ -68,9 +68,4 @@ describe("NetworkActivityRepository", () => {
 
     expect(result).toEqual([{ node: "NodeA", finished: 10, failed: 4 }]);
   });
-
-  it("does not query finished jobs for no nodes", async () => {
-    expect(await new NetworkActivityRepository().finishedByNode([], DAY_WINDOW)).toEqual([]);
-    expect(mockClientQuery).not.toHaveBeenCalled();
-  });
 });

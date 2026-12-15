@@ -23,6 +23,7 @@ export type FailureCauseShare = { cause: string; kind: FailureKind; address: str
 export type NodePosterFailures = {
   node: string;
   poster: string;
+  market: string;
   failed: number;
   nodeFailed: number;
 };
@@ -70,18 +71,19 @@ export default class FailureCausesRepository {
       .groupBy(failures.cause, failures.kind, failures[field]);
   }
 
-  /** Failed jobs since `since` per node and poster, with the "node"-kind part. */
+  /** Failed jobs since `since` per node, poster and market, with the "node"-kind part. */
   async failuresByNodeAndPoster(since: number): Promise<NodePosterFailures[]> {
     const failures = this.failuresSince(since, undefined);
     return this.db
       .select({
         node: failures.node,
         poster: failures.poster,
+        market: failures.market,
         failed: count(),
         nodeFailed: sql<number>`count(*) FILTER (WHERE ${failures.kind} = 'node')`.mapWith(Number),
       })
       .from(failures)
-      .groupBy(failures.node, failures.poster);
+      .groupBy(failures.node, failures.poster, failures.market);
   }
 
   /** Up to `perCause` failed jobs since `since` for every cause, newest first. */

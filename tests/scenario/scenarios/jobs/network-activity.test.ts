@@ -209,7 +209,7 @@ createFlow("Network activity counts each job in its windows", (step) => {
     ]);
   });
 
-  step("counts each node's failures per poster, with the node-kind part", async () => {
+  step("counts each node's failures per poster and market, with the node-kind part", async () => {
     const { failures } = await repositories();
 
     const rows = await failures.failuresByNodeAndPoster(now - DAY);
@@ -220,8 +220,8 @@ createFlow("Network activity counts each job in its windows", (step) => {
         .sort((a, b) => a.node.localeCompare(b.node)),
     ).toEqual([
       // Disk full is the node's; the exit code, no reason and the image pull are not.
-      { node: nodeA, poster, failed: 4, nodeFailed: 1 },
-      { node: nodeB, poster, failed: 1, nodeFailed: 1 },
+      { node: nodeA, poster, market, failed: 4, nodeFailed: 1 },
+      { node: nodeB, poster, market, failed: 1, nodeFailed: 1 },
     ]);
   });
 
@@ -265,17 +265,6 @@ createFlow("Network activity counts each job in its windows", (step) => {
     expect(rows.filter((row) => row.node === nodeA || row.node === nodeB)).toEqual([
       { node: nodeA, finished: 6, failed: 4 },
       { node: nodeB, finished: 1, failed: 1 },
-    ]);
-  });
-
-  step("counts the finished jobs of failing nodes per market", async () => {
-    const { activity } = await repositories();
-    const rows = await activity.finishedByNode([nodeA, nodeB], lastDay, ofMarket);
-
-    // nodeA: finished-in-hour, failed-a, started-yesterday, past-timeout, no-reason, op-error.
-    expect(rows.sort((a, b) => a.node.localeCompare(b.node))).toEqual([
-      { node: nodeA, market, finished: 6 },
-      { node: nodeB, market, finished: 1 },
     ]);
   });
 
@@ -338,10 +327,6 @@ createFlow("Network activity counts each job in its windows", (step) => {
         expect(all.series[0].start).toBe(
           bucketStartOf(now - 30 * HOUR, { seconds: 7 * DAY, offsetSeconds: 4 * DAY }),
         );
-        expect(filtered.failingNodes).toEqual([
-          { node: nodeA, failed: 1, finished: 6, markets: [market] },
-          { node: nodeB, failed: 1, finished: 1, markets: [market] },
-        ]);
         expect((await request(admin, `?market=${market}&node=${nodeA}`)).status).toBe(400);
 
         const nodesRequest = (headers: Record<string, string>) =>
@@ -353,6 +338,7 @@ createFlow("Network activity counts each job in its windows", (step) => {
           finished: 6,
           failed: 4,
           nodeFailed: 1,
+          failures: [{ poster, market, failed: 4, nodeFailed: 1 }],
         });
       } finally {
         delete process.env.CLIENT_MANAGER_URL;

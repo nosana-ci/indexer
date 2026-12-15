@@ -10,13 +10,7 @@ import {
   type MarketActivity,
 } from "./network-markets";
 import { posterActivity, seriesPoints, type Point, type PosterActivity } from "./network-posters";
-import {
-  failingNodes,
-  failureCauses,
-  mostFailingNodes,
-  type FailingNode,
-  type FailureCause,
-} from "./network-failures";
+import { failureCauses, type FailureCause } from "./network-failures";
 import { ExpiringCache } from "./expiring-cache";
 import {
   rangeCacheTtlMs,
@@ -40,14 +34,12 @@ export type NetworkActivity = {
   series: Point[];
   seriesPrevious: Point[] | null;
   failureCauses: FailureCause[];
-  failingNodes: FailingNode[];
 };
 
 // One entry per range and filter, and any address can be asked for, so the oldest are dropped.
 const CACHE_MAX_ENTRIES = 200;
 const TOP_FAILURE_CAUSES = 5;
 const EXAMPLE_JOBS_PER_CAUSE = 3;
-const TOP_FAILING_NODES = 10;
 
 /**
  * What jobs did across the network over a range, per market, per poster and in
@@ -126,7 +118,7 @@ export class NetworkActivityService {
     };
   }
 
-  /** The top causes of the window's failed jobs, and the nodes failing most by their own fault. */
+  /** The top causes of the window's failed jobs. */
   private async failuresWithin(window: TimeWindow, filter: JobFilter | undefined) {
     const { since } = window;
     const [causes, posters, nodes, markets, examples] = await Promise.all([
@@ -136,15 +128,6 @@ export class NetworkActivityService {
       this.failures.sharesBy("market", since, filter),
       this.failures.examples(since, EXAMPLE_JOBS_PER_CAUSE, filter),
     ]);
-    const failing = mostFailingNodes(nodes, TOP_FAILING_NODES);
-    const finished = await this.activity.finishedByNode(
-      failing.map((entry) => entry.node),
-      window,
-      filter,
-    );
-    return {
-      failureCauses: failureCauses({ causes, posters, nodes, markets, examples }),
-      failingNodes: failingNodes(failing, finished),
-    };
+    return { failureCauses: failureCauses({ causes, posters, nodes, markets, examples }) };
   }
 }
