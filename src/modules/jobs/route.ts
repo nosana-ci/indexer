@@ -16,6 +16,12 @@ import {
   NetworkNodesResponse,
   GetNetworkNodesQuery,
   AuthErrorResponse,
+  JobsListResponse,
+  RunningJobsResponse,
+  RunningNodesResponse,
+  LongRunningJobsResponse,
+  JobsStatsResponse,
+  JobTimestampsResponse,
 } from "./model";
 import { JobsService } from "./service";
 import { JobOutcomesService } from "./outcomes.service";
@@ -50,6 +56,7 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
         },
         {
           query: GetJobsQuery,
+          response: { 200: JobsListResponse },
           detail: {
             summary: "List jobs",
             description:
@@ -67,6 +74,7 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
       return await jobsService.getRunningJobs();
     },
     {
+      response: { 200: RunningJobsResponse },
       detail: {
         summary: "Get running jobs count per market",
         tags: ["Jobs"],
@@ -82,6 +90,7 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
       query: t.Object({
         market: t.String({ error: "Please provide 'market' in query params" }),
       }),
+      response: { 200: RunningNodesResponse },
       detail: {
         summary: "Get running nodes for a market",
         tags: ["Jobs"],
@@ -95,6 +104,7 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
     },
     {
       query: GetLongRunningJobsQuery,
+      response: { 200: LongRunningJobsResponse },
       detail: {
         summary: "Get long-running jobs",
         description:
@@ -110,6 +120,7 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
     },
     {
       query: GetJobsQuery,
+      response: { 200: JobsStatsResponse },
       detail: {
         summary: "Get job statistics",
         description:
@@ -129,6 +140,7 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
       query: t.Object({
         period: t.Optional(t.String()),
       }),
+      response: { 200: JobTimestampsResponse },
       detail: {
         summary: "Get job timestamps",
         tags: ["Jobs"],
@@ -146,6 +158,7 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
       query: t.Object({
         period: t.Optional(t.String()),
       }),
+      response: { 200: JobTimestampsResponse },
       detail: {
         summary: "Get GPU compute hours over time",
         description:
