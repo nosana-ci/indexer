@@ -323,7 +323,9 @@ createFlow("Network activity counts each job in its windows", (step) => {
         expect(network).toMatchObject({ range: "24h", bucketSeconds: HOUR });
         expect(network.series).toHaveLength(25);
         expect(network.seriesPrevious).toHaveLength(25);
-        expect(network.seriesPrevious[0].start).toBe(firstHour - 7 * DAY);
+        // From the server's own clock: a run can cross the hour after the fixtures were placed.
+        const serverFirstHour = network.asOf - (network.asOf % HOUR) - 24 * HOUR;
+        expect(network.seriesPrevious[0].start).toBe(serverFirstHour - 7 * DAY);
 
         const admin = { authorization: await issuer.adminHeader() };
         const filtered = await (await request(admin, `?market=${market}`)).json();
