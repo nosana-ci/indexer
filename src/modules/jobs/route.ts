@@ -10,9 +10,20 @@ import {
   JobsCountResponse,
   GetJobOutcomesQuery,
   JobOutcomesResponse,
+  NetworkActivityResponse,
+  GetNetworkActivityQuery,
+  NetworkFilterErrorResponse,
+  NetworkNodesResponse,
+  GetNetworkNodesQuery,
+  AuthErrorResponse,
 } from "./model";
 import { JobsService } from "./service";
 import { JobOutcomesService } from "./outcomes.service";
+import { NetworkActivityService } from "./network.service";
+import { NetworkNodesService } from "./network-nodes.service";
+import { DEFAULT_NETWORK_RANGE } from "./network-ranges";
+import { adminReadGuard } from "../../middleware/admin-session";
+import type { JobField, JobFilter } from "../../repositories/job-filter";
 import {
   jobsRateLimit,
   jobsHourlyRateLimit,
@@ -21,6 +32,9 @@ import {
 
 const jobsService = new JobsService();
 const jobOutcomesService = new JobOutcomesService();
+const networkActivityService = new NetworkActivityService();
+const networkNodesService = new NetworkNodesService();
+const NETWORK_FILTER_FIELDS: JobField[] = ["market", "poster", "node"];
 
 const jobsRouter = new Elysia({ prefix: "/jobs" })
   .decorate("jobsService", jobsService)
@@ -167,6 +181,64 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
       tags: ["Jobs"],
     },
   })
+  .get(
+    "/network",
+    ({ query, set }) => {
+      const filters = NETWORK_FILTER_FIELDS.flatMap((field): JobFilter[] => {
+        const address = query[field];
+        return address === undefined ? [] : [{ field, address }];
+      });
+      if (filters.length > 1) {
+        set.status = 400;
+        const given = filters.map((filter) => filter.field).join(", ");
+        return { message: `At most one of market, poster and node; got ${given}` };
+      }
+      return networkActivityService.over(query.range ?? DEFAULT_NETWORK_RANGE, filters[0]);
+    },
+    {
+      // Names the top job posters, so admins only; the check runs before the shared cache.
+      beforeHandle: adminReadGuard,
+      query: GetNetworkActivityQuery,
+      response: {
+        200: NetworkActivityResponse,
+        400: NetworkFilterErrorResponse,
+        401: AuthErrorResponse,
+        403: AuthErrorResponse,
+      },
+      detail: {
+        summary: "Network activity now",
+        description:
+          "Over the `range` (default 24h), per market and in total: jobs finished and failed and " +
+          "GPU hours in use, with jobs running and waiting now; the nodes running a job; the top " +
+          "posters by GPU hours and the whole network with a series per bucket; the same totals " +
+          "and series over the comparison window; the top failure causes. Counted the same way as the network alerts; cached 30 seconds for 24h, 5 " +
+          "minutes for 3d and 7d, an hour for 30d and longer. With `market`, `poster` or `node` " +
+          "(at most one; 400 otherwise) " +
+          "every figure counts only that market's, poster's or node's jobs. " +
+          "Admin only: send `Authorization: Bearer <admin session token>` with the " +
+          "admin:host-manager:read scope; 401 without a valid token, 403 without the scope.",
+        tags: ["Jobs"],
+      },
+    },
+  )
+  .get(
+    "/network/nodes",
+    ({ query }) => networkNodesService.over(query.range ?? DEFAULT_NETWORK_RANGE),
+    {
+      // Pairs nodes with their failure counts, so admins only, like /network.
+      beforeHandle: adminReadGuard,
+      query: GetNetworkNodesQuery,
+      response: { 200: NetworkNodesResponse, 401: AuthErrorResponse, 403: AuthErrorResponse },
+      detail: {
+        summary: "Job outcomes per node",
+        description:
+          "For every node with a job finished over the `range` (default 24h): jobs finished and " +
+          'failed, counted as in /jobs/network, and failures of kind "node". Cached and ' +
+          "admin only, as /jobs/network.",
+        tags: ["Jobs"],
+      },
+    },
+  )
   .post(
     "/batch",
     async ({ body, jobsService }) => {

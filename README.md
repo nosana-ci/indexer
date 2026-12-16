@@ -117,6 +117,7 @@ Key variables:
 | `DATABASE_URL` | PostgreSQL connection string | — |
 | `SOLANA_RPC` | RPC endpoint | defaults for network |
 | `PORT` | Server port | `3000` |
+| `CLIENT_MANAGER_URL` | Client-manager base URL; admin session tokens are verified against its `/auth/jwt/jwks.json` with issuer `<url>/auth`. Required by the admin-only `GET /jobs/network` (API mode); unset, that route answers 401 | — |
 
 > **No env files are baked into the Docker image.** Previously `.env.prd` and `.env.dev` were
 > copied into the image and tracked in git. This was removed because baking env files into images
