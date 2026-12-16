@@ -1,6 +1,5 @@
 import {
   and,
-  asc,
   count,
   countDistinct,
   desc,
@@ -11,6 +10,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  max,
   sql,
 } from "drizzle-orm";
 import { getDb } from "../db/client";
@@ -131,22 +131,27 @@ export default class FailureCausesRepository {
       .orderBy(desc(ranked.timeEnd), ranked.job);
   }
 
-  /** Up to `limit` failed jobs after id `afterId` with a result but no cause stored, by id. */
-  async failedWithoutCause(afterId: number, limit: number): Promise<FailedWithoutCause[]> {
+  /** The highest job id, 0 with no jobs. */
+  async lastJobId(): Promise<number> {
+    const [row] = await this.db.select({ id: max(jobs.id) }).from(jobs);
+    return row?.id ?? 0;
+  }
+
+  /** The failed jobs with ids in (`afterId`, `throughId`] that have a result but no cause stored. */
+  async failedWithoutCause(afterId: number, throughId: number): Promise<FailedWithoutCause[]> {
     return this.db
       .select({ id: jobs.id, jobResult: jobs.jobResult })
       .from(jobs)
       .where(
         and(
           gt(jobs.id, afterId),
+          lte(jobs.id, throughId),
           eq(jobs.state, 2),
           inArray(jobs.jobStatus, JOB_ERROR_STATUSES),
           isNotNull(jobs.jobResult),
           isNull(jobs.failureKind),
         ),
-      )
-      .orderBy(asc(jobs.id))
-      .limit(limit);
+      );
   }
 
   /** Stores each job's failure cause and kind, in one statement. */

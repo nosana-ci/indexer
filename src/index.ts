@@ -33,10 +33,6 @@ if (shouldRunCron(mode)) {
   // the same unguarded check-then-insert. Either remove the startup
   // tasks all together or implement a distributed lock
   await runStartupTasks();
-  // Not awaited: it reads every failed job's result once, which can outlast the liveness probe.
-  backfillFailureCauses()
-    .then((stored) => logger.info({ stored }, "Failure causes backfilled"))
-    .catch((error: unknown) => logger.error({ err: error }, "Failure cause backfill failed"));
 }
 
 // Create NosanaClient when needed (all modes except api)
@@ -318,6 +314,30 @@ if (shouldRunCron(mode)) {
   app
     .use(refreshJobStats("refresh-job-stats-hourly", "*/5 * * * *", 48))
     .use(refreshJobStats("rebuild-job-stats-hourly", "40 3 * * *", null));
+}
+
+// Failure causes for failed jobs stored without one: those from before the columns existed, and
+// any an older pod stored during a rollout. At start, not awaited since it can outlast the
+// liveness probe, then daily.
+if (shouldRunCron(mode)) {
+  const fillFailureCauses = async () => {
+    try {
+      logger.info({ stored: await backfillFailureCauses() }, "Failure causes backfilled");
+    } catch (error) {
+      logger.error({ err: error }, "Failure cause backfill failed");
+    }
+  };
+  void fillFailureCauses();
+  app.use(
+    cron(
+      wrapCron({
+        name: "backfill-failure-causes",
+        pattern: "20 4 * * *",
+        protect: true,
+        run: fillFailureCauses,
+      }),
+    ),
+  );
 }
 
 if (shouldRunCron(mode) && jobCleanerService) {

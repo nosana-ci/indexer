@@ -31,10 +31,9 @@ export function failureCause(storedResult: unknown): FailureCause {
     .filter((op): op is Record<string, unknown> => op?.status === "failed");
   const exited = failedOps.find((op) => textOf(op.exitCode) !== null);
   if (exited) {
-    return {
-      cause: `exit ${textOf(exited.exitCode)} in ${textOf(exited.operationId) ?? "?"}`,
-      kind: "program",
-    };
+    // The operation id comes from the poster's job definition, so this is cut like any error text.
+    const exitText = `exit ${textOf(exited.exitCode)} in ${textOf(exited.operationId) ?? "?"}`;
+    return { cause: causeText(exitText), kind: "program" };
   }
 
   const firstFailed = failedOps[0];

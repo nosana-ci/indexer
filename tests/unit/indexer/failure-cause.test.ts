@@ -62,8 +62,11 @@ describe("failureCause", () => {
     expect(failureCause({ errors: [{ code: 7 }] })).toEqual({ cause: '{"code":7}', kind: "node" });
   });
 
-  it("cuts a cause to 200 characters", () => {
+  it("cuts a cause to 200 characters, the column's size, whichever rule finds it", () => {
     expect(failureCause({ errors: ["x".repeat(500)] }).cause).toHaveLength(200);
+    expect(
+      failureCause({ opStates: [failedOp({ exitCode: 1, operationId: "o".repeat(300) })] }).cause,
+    ).toHaveLength(200);
   });
 
   it("finds no cause in an empty, malformed or missing result", () => {
