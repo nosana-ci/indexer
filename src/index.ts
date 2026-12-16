@@ -18,6 +18,7 @@ import JobStatsHourlyRepository from "./repositories/job-stats-hourly.repository
 import logger from "./logger.js";
 import { getAppMode, shouldRunApi, shouldRunIndexer, shouldRunCron } from "./config/mode.js";
 import { createMetrics } from "./metrics/index.js";
+import { backfillFailureCauses } from "./tasks/backfill-failure-causes.js";
 
 initEnv();
 
@@ -313,6 +314,30 @@ if (shouldRunCron(mode)) {
   app
     .use(refreshJobStats("refresh-job-stats-hourly", "*/5 * * * *", 48))
     .use(refreshJobStats("rebuild-job-stats-hourly", "40 3 * * *", null));
+}
+
+// Failure causes for failed jobs stored without one: those from before the columns existed, and
+// any an older pod stored during a rollout. At start, not awaited since it can outlast the
+// liveness probe, then daily.
+if (shouldRunCron(mode)) {
+  const fillFailureCauses = async () => {
+    try {
+      logger.info({ stored: await backfillFailureCauses() }, "Failure causes backfilled");
+    } catch (error) {
+      logger.error({ err: error }, "Failure cause backfill failed");
+    }
+  };
+  void fillFailureCauses();
+  app.use(
+    cron(
+      wrapCron({
+        name: "backfill-failure-causes",
+        pattern: "20 4 * * *",
+        protect: true,
+        run: fillFailureCauses,
+      }),
+    ),
+  );
 }
 
 if (shouldRunCron(mode) && jobCleanerService) {

@@ -21,6 +21,8 @@ import {
 } from "./utils";
 import { getNosPrice } from "../services/price.service";
 import JobsRepository from "../repositories/jobs.repository";
+import { JOB_ERROR_STATUSES } from "../repositories/job-outcomes.repository";
+import { failureCause } from "./failure-cause";
 import MarketsRepository from "../repositories/markets.repository";
 import DailyEarningsRepository from "../repositories/daily-earnings.repository";
 import DailyJobSpendRepository from "../repositories/daily-job-spend.repository";
@@ -392,6 +394,11 @@ export class JobProcessor {
         updateData.jobResult = result;
         if (result.status) {
           updateData.jobStatus = result.status;
+        }
+        if (JOB_ERROR_STATUSES.includes(result.status)) {
+          const { cause, kind } = failureCause(result);
+          updateData.failureCause = cause;
+          updateData.failureKind = kind;
         }
 
         logger.debug({ job: job.address, status: result.status }, "Retrieved job result");

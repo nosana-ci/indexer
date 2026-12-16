@@ -19,6 +19,10 @@ export const jobs = pgTable(
     jobDefinition: jsonb("job_definition"),
     jobResult: jsonb("job_result"),
     jobStatus: varchar("job_status", { length: 256 }),
+    // A failed job's cause and kind, read from its result when stored (see failureCause), so
+    // queries over failures never re-read the large results.
+    failureCause: varchar("failure_cause", { length: 200 }),
+    failureKind: varchar("failure_kind", { length: 16 }),
     timeEnd: integer("time_end").notNull(),
     timeStart: integer("time_start").notNull(),
     timeout: integer("timeout").notNull().default(7200),

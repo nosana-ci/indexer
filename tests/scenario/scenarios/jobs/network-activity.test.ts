@@ -64,6 +64,20 @@ createFlow("Network activity counts each job in its windows", (step) => {
     await db.insert(jobs).values(fixtures.jobs);
   });
 
+  step("stores each failed job's cause once, and finds nothing left on a second run", async () => {
+    const { backfillFailureCauses } =
+      await import("../../../../src/tasks/backfill-failure-causes.js");
+    const { db, jobs } = await jobsTable();
+
+    expect(await backfillFailureCauses()).toBeGreaterThanOrEqual(5);
+    expect(await backfillFailureCauses()).toBe(0);
+    const [stored] = await db
+      .select({ cause: jobs.failureCause, kind: jobs.failureKind })
+      .from(jobs)
+      .where(eq(jobs.address, `${market}-past-timeout`));
+    expect(stored).toEqual({ cause: "exit 137 in train", kind: "program" });
+  });
+
   step("counts finished, failed and running jobs and GPU hours per market and poster", async () => {
     const { activity } = await repositories();
     const [byMarket, byPoster] = await Promise.all([
@@ -309,7 +323,9 @@ createFlow("Network activity counts each job in its windows", (step) => {
         expect(network).toMatchObject({ range: "24h", bucketSeconds: HOUR });
         expect(network.series).toHaveLength(25);
         expect(network.seriesPrevious).toHaveLength(25);
-        expect(network.seriesPrevious[0].start).toBe(firstHour - 7 * DAY);
+        // From the server's own clock: a run can cross the hour after the fixtures were placed.
+        const serverFirstHour = network.asOf - (network.asOf % HOUR) - 24 * HOUR;
+        expect(network.seriesPrevious[0].start).toBe(serverFirstHour - 7 * DAY);
 
         const admin = { authorization: await issuer.adminHeader() };
         const filtered = await (await request(admin, `?market=${market}`)).json();
