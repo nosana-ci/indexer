@@ -27,6 +27,7 @@ import { JobsService } from "./service";
 import { JobOutcomesService } from "./outcomes.service";
 import { NetworkActivityService } from "./network.service";
 import { NetworkNodesService } from "./network-nodes.service";
+import { NODE_OUTCOMES_RANGE, NodeOutcomesResponse } from "./node-outcomes.model";
 import { DEFAULT_NETWORK_RANGE } from "./network-ranges";
 import { adminReadGuard } from "../../middleware/admin-session";
 import type { JobField, JobFilter } from "../../repositories/job-filter";
@@ -194,6 +195,30 @@ const jobsRouter = new Elysia({ prefix: "/jobs" })
       tags: ["Jobs"],
     },
   })
+  .get(
+    "/node-outcomes",
+    async () =>
+      (await networkNodesService.over(NODE_OUTCOMES_RANGE)).map(
+        ({ node, finished, failed, nodeFailed }) => ({
+          node,
+          finished,
+          failed,
+          nodeFailed,
+        }),
+      ),
+    {
+      response: { 200: NodeOutcomesResponse },
+      detail: {
+        summary: "Job outcomes per node over 7 days",
+        description:
+          "For every node with a job finished over the last 7 days: jobs finished and failed, counted " +
+          'as in /jobs/network, and failures of kind "node". Counts only, so public: every job, its ' +
+          "node and its result are on chain. /jobs/network/nodes adds the failures per poster, for " +
+          "admins. Cached as /jobs/network for 7d.",
+        tags: ["Jobs"],
+      },
+    },
+  )
   .get(
     "/network",
     ({ query, set }) => {
