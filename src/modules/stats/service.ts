@@ -6,6 +6,7 @@ import DailyEarningsRepository, {
 } from "../../repositories/daily-earnings.repository";
 import parentLogger from "../../logger";
 import { ValidationError } from "../../errors";
+import type { EarningsHistory, SpendingHistory } from "./model";
 import {
   type PeriodData,
   type HistoryType,
@@ -402,7 +403,7 @@ export default class StatsService {
       comparison: result.comparison,
       sameDayComparison: result.sameDayComparison,
       currentMonth: result.currentMonth,
-    };
+    } as SpendingHistory;
   }
 
   async getNodeEarningsHistory(
@@ -441,7 +442,7 @@ export default class StatsService {
       sameDayComparison: result.sameDayComparison,
       totalEarnedAllTime,
       currentMonth: result.currentMonth,
-    };
+    } as EarningsHistory;
   }
 
   async getDailyEarnings(filter: DailyEarningsFilter) {

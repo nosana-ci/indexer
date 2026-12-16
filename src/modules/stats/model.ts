@@ -57,7 +57,7 @@ export const SpendingHistoryResponse = t.Object({
   userAddress: t.String(),
   startDate: t.String(),
   endDate: t.String(),
-  groupBy: t.String(),
+  groupBy: t.Union([t.Literal("day"), t.Literal("month")]),
   results: t.Array(
     t.Object({
       period: t.String(),
@@ -83,7 +83,7 @@ export const SpendingHistoryResponse = t.Object({
     t.Object({
       sameDayLastMonthSpent: t.Number(),
       currentMonthSpent: t.Number(),
-      pctChangeSoFar: t.Optional(t.Union([t.Number(), t.Null()])),
+      pctChangeSoFar: t.Optional(t.Number()),
     }),
     t.Null(),
   ]),
@@ -99,7 +99,7 @@ export const EarningsHistoryResponse = t.Object({
   nodeAddress: t.String(),
   startDate: t.String(),
   endDate: t.String(),
-  groupBy: t.String(),
+  groupBy: t.Union([t.Literal("day"), t.Literal("month")]),
   results: t.Array(
     t.Object({
       period: t.String(),
@@ -123,9 +123,9 @@ export const EarningsHistoryResponse = t.Object({
   ]),
   sameDayComparison: t.Union([
     t.Object({
-      sameDayLastMonthEarned: t.Optional(t.Number()),
+      sameDayLastMonthEarned: t.Number(),
       currentMonthEarned: t.Number(),
-      pctChangeSoFar: t.Optional(t.Union([t.Number(), t.Null()])),
+      pctChangeSoFar: t.Optional(t.Number()),
     }),
     t.Null(),
   ]),
@@ -137,6 +137,9 @@ export const EarningsHistoryResponse = t.Object({
     t.Null(),
   ]),
 });
+
+export type SpendingHistory = typeof SpendingHistoryResponse.static;
+export type EarningsHistory = typeof EarningsHistoryResponse.static;
 
 export const ErrorResponse = t.Object({
   name: t.String(),

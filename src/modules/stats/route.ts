@@ -4,8 +4,11 @@ import {
   DailyEarningsQuery,
   DailyEarningsResponse,
   EarningsTotalsQuery,
+  EarningsHistoryResponse,
   EarningsTotalsResponse,
+  GetStatsResponse,
   SpendingHistoryQuery,
+  SpendingHistoryResponse,
 } from "./model";
 import { MAX_ADDRESSES_PER_REQUEST, parseAddressList } from "./address-list";
 import { MAX_DAILY_EARNINGS_RANGE_DAYS, parseDailyEarningsFilter } from "./daily-earnings-filter";
@@ -48,6 +51,7 @@ export default function statsRouter(statsService: StatsService) {
         return await statsService.getLatestStats();
       },
       {
+        response: { 200: t.Nullable(GetStatsResponse) },
         detail: {
           tags: ["Stats"],
           description: "Get the latest statistics",
@@ -66,6 +70,7 @@ export default function statsRouter(statsService: StatsService) {
       },
       {
         query: SpendingHistoryQuery,
+        response: { 200: SpendingHistoryResponse },
         detail: {
           tags: ["Stats"],
           description:
@@ -85,6 +90,7 @@ export default function statsRouter(statsService: StatsService) {
       },
       {
         query: SpendingHistoryQuery,
+        response: { 200: EarningsHistoryResponse },
         detail: {
           tags: ["Stats"],
           description:

@@ -84,69 +84,102 @@ export enum TimeSeriesInterval {
   Month = "month",
 }
 
-export type BaseAggregates = {
-  completed: number;
-  duration: number;
-  price: number;
-  usdReward: number | null;
+const statsAggregates = {
+  completed: t.Number(),
+  duration: t.Number(),
+  price: t.Number(),
+  usdReward: t.Number(),
 };
 
-export type StatsSeriesBucket = BaseAggregates & {
-  time: string;
-  projects?: Array<
-    BaseAggregates & {
-      project: string;
-    }
-  >;
-  markets?: Array<
-    BaseAggregates & {
-      market: string;
-      name: string | null;
-    }
-  >;
-};
+const StatsProject = t.Object({ project: t.String(), ...statsAggregates });
 
-export type StatsTotals = {
-  completed: number;
-  duration: string;
-  price: string;
-  usdReward: string;
-  retrieved: number;
-};
+const StatsMarket = t.Object({
+  market: t.String(),
+  name: t.Nullable(t.String()),
+  ...statsAggregates,
+});
 
-export type StatsByProject = {
-  retrieved: number;
-  completed: number;
-  duration: number;
-  price: number;
-  usdReward: number | null;
-  projects: Array<
-    BaseAggregates & {
-      project: string;
-    }
-  >;
-};
+export const StatsTotalsResponse = t.Object({
+  completed: t.Number(),
+  duration: t.String(),
+  price: t.String(),
+  usdReward: t.String(),
+  retrieved: t.Number(),
+});
 
-export type StatsByMarket = {
-  retrieved: number;
-  completed: number;
-  duration: number;
-  price: number;
-  usdReward: number | null;
-  markets: Array<
-    BaseAggregates & {
-      market: string;
-      name: string | null;
-    }
-  >;
-};
+export const StatsByMarketResponse = t.Object({
+  retrieved: t.Number(),
+  ...statsAggregates,
+  markets: t.Array(StatsMarket),
+});
 
-export type StatsTimeSeries = {
-  retrieved: number;
-  series: StatsSeriesBucket[];
-};
+export const StatsByProjectResponse = t.Object({
+  retrieved: t.Number(),
+  ...statsAggregates,
+  projects: t.Array(StatsProject),
+});
 
-export type StatsType = StatsTotals | StatsByProject | StatsByMarket | StatsTimeSeries;
+export const StatsTimeSeriesResponse = t.Object({
+  retrieved: t.Number(),
+  series: t.Array(
+    t.Object({
+      time: t.String(),
+      ...statsAggregates,
+      projects: t.Optional(t.Array(StatsProject)),
+      markets: t.Optional(
+        t.Array(
+          t.Object({
+            market: t.String(),
+            name: t.Nullable(t.String()),
+            completed: t.Number(),
+            duration: t.String(),
+            price: t.String(),
+            usdReward: t.Nullable(t.String()),
+          }),
+        ),
+      ),
+    }),
+  ),
+});
+
+export const JobsStatsResponse = t.Union([
+  StatsTotalsResponse,
+  StatsByMarketResponse,
+  StatsByProjectResponse,
+  StatsTimeSeriesResponse,
+]);
+
+export type StatsTotals = typeof StatsTotalsResponse.static;
+export type StatsByMarket = typeof StatsByMarketResponse.static;
+export type StatsByProject = typeof StatsByProjectResponse.static;
+export type StatsTimeSeries = typeof StatsTimeSeriesResponse.static;
+export type StatsType = typeof JobsStatsResponse.static;
+
+export const JobsListResponse = t.Object({
+  jobs: t.Array(jobResponse),
+  totalJobs: t.Number(),
+  nextCursor: t.Nullable(t.String()),
+});
+
+export const RunningJobsResponse = t.Record(t.String(), t.Object({ running: t.Number() }));
+
+export const RunningNodesResponse = t.Array(t.String());
+
+const LongRunningJob = t.Object({
+  address: t.String(),
+  timeStart: t.Number(),
+  timeout: t.Number(),
+});
+
+export const LongRunningJobsResponse = t.Union([
+  t.Object({ market: t.String(), jobs: t.Array(LongRunningJob) }),
+  t.Record(t.String(), t.Array(LongRunningJob)),
+]);
+
+export const JobTimestampsResponse = t.Object({
+  total: t.Number(),
+  data: t.Array(t.Object({ x: t.Number(), y: t.Number() })),
+});
 
 // Deep offsets cost O(offset) per request; past this, page with `cursor`.
 export const MAX_JOBS_OFFSET = 10_000;
