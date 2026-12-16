@@ -1,17 +1,25 @@
-import { and, count, countDistinct, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  sql,
+} from "drizzle-orm";
 import { getDb } from "../db/client";
 import { jobs } from "../db/tables/jobs";
+import type { FailureCause, FailureKind } from "../indexer/failure-cause";
 import { matching, type JobField, type JobFilter } from "./job-filter";
 import { JOB_ERROR_STATUSES } from "./job-outcomes.repository";
 
-/**
- * Who a failure points at: "node" when the result carries error text (the node
- * could not run or report the job), "program" when an operation exited with a
- * code (the job's own program failed), "unknown" otherwise. A failed operation
- * with only an error message stays "unknown": the node or the poster's image
- * may be at fault.
- */
-export type FailureKind = "node" | "program" | "unknown";
+export type { FailureKind };
 
 /** Failed jobs sharing one cause. */
 export type FailureCauseCount = { cause: string; kind: FailureKind; jobs: number; nodes: number };
@@ -31,9 +39,11 @@ export type NodePosterFailures = {
 /** A failed job by its address, with its cause. */
 export type FailureCauseExample = { cause: string; kind: FailureKind; job: string };
 
+/** A failed job whose result is stored but whose cause is not yet. */
+export type FailedWithoutCause = { id: number; jobResult: unknown };
+
+// A failed job without a stored result, or whose cause was never stored, says nothing.
 const NO_REASON = "no reason recorded";
-// Error text can carry whole stack traces; the cause is a label, so it is cut short.
-const CAUSE_MAX_LENGTH = 200;
 
 export default class FailureCausesRepository {
   private get db() {
@@ -121,30 +131,49 @@ export default class FailureCausesRepository {
       .orderBy(desc(ranked.timeEnd), ranked.job);
   }
 
+  /** Up to `limit` failed jobs after id `afterId` with a result but no cause stored, by id. */
+  async failedWithoutCause(afterId: number, limit: number): Promise<FailedWithoutCause[]> {
+    return this.db
+      .select({ id: jobs.id, jobResult: jobs.jobResult })
+      .from(jobs)
+      .where(
+        and(
+          gt(jobs.id, afterId),
+          eq(jobs.state, 2),
+          inArray(jobs.jobStatus, JOB_ERROR_STATUSES),
+          isNotNull(jobs.jobResult),
+          isNull(jobs.failureKind),
+        ),
+      )
+      .orderBy(asc(jobs.id))
+      .limit(limit);
+  }
+
+  /** Stores each job's failure cause and kind, in one statement. */
+  async storeCauses(rows: (FailureCause & { id: number })[]): Promise<void> {
+    if (rows.length === 0) return;
+    const values = sql.join(
+      rows.map(({ id, cause, kind }) => sql`(${id}::int, ${cause}::varchar, ${kind}::varchar)`),
+      sql`, `,
+    );
+    await this.db.execute(sql`
+      UPDATE ${jobs} SET failure_cause = v.cause, failure_kind = v.kind
+      FROM (VALUES ${values}) AS v(id, cause, kind)
+      WHERE ${jobs.id} = v.id
+    `);
+  }
+
   /** Each failed job since `since` with its address, end, market, node, poster, cause and kind. */
   private failuresSince(since: number, filter: JobFilter | undefined) {
-    const reasons = this.db
+    return this.db
       .select({
         job: jobs.address,
         timeEnd: jobs.timeEnd,
         market: jobs.market,
         node: jobs.node,
         poster: jobs.project,
-        errorText: causeText(sql`${result}->'errors'->>0`).as("error_text"),
-        exitText: sql<string | null>`(
-          SELECT 'exit ' || (op->>'exitCode') || ' in ' || coalesce(op->>'operationId', '?')
-          FROM jsonb_array_elements(${opStates}) WITH ORDINALITY AS ops(op, position)
-          WHERE op->>'status' = 'failed' AND op->>'exitCode' IS NOT NULL
-          ORDER BY position
-          LIMIT 1
-        )`.as("exit_text"),
-        opErrorText: causeText(sql`(
-          SELECT coalesce(op->'errors'->0->>'message', op->'error'->>'message')
-          FROM jsonb_array_elements(${opStates}) WITH ORDINALITY AS ops(op, position)
-          WHERE op->>'status' = 'failed'
-          ORDER BY position
-          LIMIT 1
-        )`).as("op_error_text"),
+        cause: sql<string>`coalesce(${jobs.failureCause}, ${NO_REASON})`.as("cause"),
+        kind: sql<FailureKind>`coalesce(${jobs.failureKind}, 'unknown')`.as("kind"),
       })
       .from(jobs)
       .where(
@@ -155,37 +184,6 @@ export default class FailureCausesRepository {
           matching(filter),
         ),
       )
-      .as("reasons");
-    return this.db
-      .select({
-        job: reasons.job,
-        timeEnd: reasons.timeEnd,
-        market: reasons.market,
-        node: reasons.node,
-        poster: reasons.poster,
-        cause: sql<string>`coalesce(
-          ${reasons.errorText}, ${reasons.exitText}, ${reasons.opErrorText}, ${NO_REASON}
-        )`.as("cause"),
-        kind: sql<FailureKind>`CASE
-          WHEN ${reasons.errorText} IS NOT NULL THEN 'node'
-          WHEN ${reasons.exitText} IS NOT NULL THEN 'program'
-          ELSE 'unknown'
-        END`.as("kind"),
-      })
-      .from(reasons)
       .as("failures");
   }
-}
-
-// The result as an object: it may also be stored as a JSON string holding one.
-const result = sql`(CASE WHEN jsonb_typeof(${jobs.jobResult}) = 'string'
-  THEN (${jobs.jobResult} #>> '{}')::jsonb ELSE ${jobs.jobResult} END)`;
-
-// jsonb_array_elements fails on anything but an array, and one malformed result must not fail them all.
-const opStates = sql`(CASE WHEN jsonb_typeof(${result}->'opStates') = 'array'
-  THEN ${result}->'opStates' ELSE '[]'::jsonb END)`;
-
-/** Error text as a cause: its first line, cut short; null when there is none. */
-function causeText(text: SQL) {
-  return sql<string | null>`nullif(left(split_part(${text}, E'\n', 1), ${CAUSE_MAX_LENGTH}), '')`;
 }

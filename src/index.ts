@@ -18,6 +18,7 @@ import JobStatsHourlyRepository from "./repositories/job-stats-hourly.repository
 import logger from "./logger.js";
 import { getAppMode, shouldRunApi, shouldRunIndexer, shouldRunCron } from "./config/mode.js";
 import { createMetrics } from "./metrics/index.js";
+import { backfillFailureCauses } from "./tasks/backfill-failure-causes.js";
 
 initEnv();
 
@@ -32,6 +33,10 @@ if (shouldRunCron(mode)) {
   // the same unguarded check-then-insert. Either remove the startup
   // tasks all together or implement a distributed lock
   await runStartupTasks();
+  // Not awaited: it reads every failed job's result once, which can outlast the liveness probe.
+  backfillFailureCauses()
+    .then((stored) => logger.info({ stored }, "Failure causes backfilled"))
+    .catch((error: unknown) => logger.error({ err: error }, "Failure cause backfill failed"));
 }
 
 // Create NosanaClient when needed (all modes except api)

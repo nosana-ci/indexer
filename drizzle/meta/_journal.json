@@ -78,6 +78,13 @@
       "when": 1796974469302,
       "tag": "0010_daily_earnings_node_cover_index",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797410955216,
+      "tag": "0011_jobs_failure_cause",
+      "breakpoints": true
     }
   ]
 }

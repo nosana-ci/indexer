@@ -888,6 +888,30 @@ describe('JobProcessor', () => {
       );
     });
 
+    it('stores a failed result\'s cause and kind with it, and none for a success', async () => {
+      const completed = () =>
+        createTestJobAccount({
+          state: jobCompletedState,
+          jobResult: null,
+          ipfsResult: testIpfsResultHash,
+          timeEnd: 1727690500,
+        });
+      mockNosanaClient.ipfs.retrieve.mockResolvedValueOnce({
+        status: 'failed',
+        errors: ['disk full'],
+        opStates: [],
+      });
+      await (processor as any).processJob(completed());
+      mockNosanaClient.ipfs.retrieve.mockResolvedValueOnce({ status: ipfsSuccessStatus, opStates: [] });
+      await (processor as any).processJob(completed());
+
+      const [failed, succeeded] = mockJobAccountsRepo.simpleUpdate.mock.calls.map(
+        (call: unknown[]) => call[1]
+      );
+      expect(failed).toMatchObject({ failureCause: 'disk full', failureKind: 'node' });
+      expect(succeeded).not.toHaveProperty('failureKind');
+    });
+
     it('should not retrieve result for jobs before TG3 cutoff', async () => {
       const job = createTestJobAccount({
         state: jobCompletedState,
